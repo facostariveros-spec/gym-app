@@ -113,24 +113,24 @@ const BALL_IMAGE_SLUGS = {
   ball_dead_bug: 'dead-bug'
 };
 const BALL_EXERCISE_PHOTOS = {
-  ball_wall_squat: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Weighted_Ball_Side_Bend/0.jpg',
-  ball_leg_curl: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Ball_Leg_Curl/0.jpg',
-  ball_glute_bridge: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Exercise_Ball_Pull-In/0.jpg',
-  ball_crunch: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Exercise_Ball_Crunch/0.jpg',
-  ball_plank: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Push_Press/0.jpg',
-  ball_dead_bug: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Exercise_Ball_Pull-In/0.jpg',
-  ball_pike: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Push_Press/0.jpg',
-  ball_lateral_rollout: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Exercise_Ball_Pull-In/0.jpg',
-  ball_hamstring_bridge: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Ball_Leg_Curl/0.jpg',
-  ball_back_extension: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Weighted_Ball_Hyperextension/0.jpg',
-  ball_adductor_squeeze: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Weighted_Ball_Side_Bend/0.jpg'
+  ball_wall_squat: 'https://gym-app.facostariveros.workers.dev/img/free/Weighted_Ball_Side_Bend/0.jpg',
+  ball_leg_curl: 'https://gym-app.facostariveros.workers.dev/img/free/Ball_Leg_Curl/0.jpg',
+  ball_glute_bridge: 'https://gym-app.facostariveros.workers.dev/img/free/Exercise_Ball_Pull-In/0.jpg',
+  ball_crunch: 'https://gym-app.facostariveros.workers.dev/img/free/Exercise_Ball_Crunch/0.jpg',
+  ball_plank: 'https://gym-app.facostariveros.workers.dev/img/free/Push_Press/0.jpg',
+  ball_dead_bug: 'https://gym-app.facostariveros.workers.dev/img/free/Exercise_Ball_Pull-In/0.jpg',
+  ball_pike: 'https://gym-app.facostariveros.workers.dev/img/free/Push_Press/0.jpg',
+  ball_lateral_rollout: 'https://gym-app.facostariveros.workers.dev/img/free/Exercise_Ball_Pull-In/0.jpg',
+  ball_hamstring_bridge: 'https://gym-app.facostariveros.workers.dev/img/free/Ball_Leg_Curl/0.jpg',
+  ball_back_extension: 'https://gym-app.facostariveros.workers.dev/img/free/Weighted_Ball_Hyperextension/0.jpg',
+  ball_adductor_squeeze: 'https://gym-app.facostariveros.workers.dev/img/free/Weighted_Ball_Side_Bend/0.jpg'
 };
 // Free Exercise DB aporta las dos fotos del crunch sobre pelota, una variante
 // que no está disponible como tal en RepDB.
 const BALL_PHOTO_URLS = {
   ball_crunch: {
-    start: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Exercise_Ball_Crunch/0.jpg',
-    peak: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Exercise_Ball_Crunch/1.jpg'
+    start: 'https://gym-app.facostariveros.workers.dev/img/free/Exercise_Ball_Crunch/0.jpg',
+    peak: 'https://gym-app.facostariveros.workers.dev/img/free/Exercise_Ball_Crunch/1.jpg'
   }
 };
 const REPDB_SINGLE_POSE = new Set(['burpees','wall-sit','side-plank','high-knees']);
@@ -138,7 +138,7 @@ function repdbImageUrl(ex, phase){
   const slug = BALL_IMAGE_SLUGS[ex.id] || REPDB_IMAGE_SLUGS[ex.id];
   if(!slug) return null;
   const suffix = REPDB_SINGLE_POSE.has(slug) ? 'main' : phase;
-  return `https://raw.githubusercontent.com/RepDB/exercise-dataset/main/images/flat/${slug}-${suffix}.webp`;
+  return `https://gym-app.facostariveros.workers.dev/img/repdb/${slug}-${suffix}.webp`;
 }
 
 // Dirección del movimiento para la flecha, por ejercicio (solo los que tienen foto).
@@ -422,7 +422,7 @@ const STRETCH_IMAGE_SLUGS = {
 };
 function stretchImageUrl(group){
   const slug = STRETCH_IMAGE_SLUGS[group];
-  return slug ? `https://raw.githubusercontent.com/RepDB/exercise-dataset/main/images/flat/${slug}-${group==='brazos' ? 'start' : 'main'}.webp` : '';
+  return slug ? `https://gym-app.facostariveros.workers.dev/img/repdb/${slug}-${group==='brazos' ? 'start' : 'main'}.webp` : '';
 }
 
 /* ---------- Peso por ejercicio: unidad, conversión, sugerencia ---------- */
@@ -568,21 +568,21 @@ function restoreActiveWorkout(){
 function sessionKey(s){
   return (s.completedAt || s.date || '') + '|' + (s.exerciseIds||[]).join(',');
 }
-// Borra una sesión local y, si Drive está conectado, vuelve a subir el historial
-// ya sin ella (Drive guarda el respaldo completo, no hay borrado por-entrada en su API).
+// Borra una sesión local y, si la nube está conectada, vuelve a subir el historial
+// ya sin ella (el respaldo es el historial completo; no hay borrado por entrada).
 function deleteHistorySession(key){
   const h = loadHistory().filter(s => sessionKey(s) !== key);
   try{ localStorage.setItem(LS_HISTORY, JSON.stringify(h)); }catch(e){}
   state.confirmDeleteKey = null;
   state.dashboardStatus = 'idle'; state.dashboard = null; // el historial cambió, recalcular al volver a entrar
-  if(typeof DriveSync !== 'undefined' && DriveSync.connected){
+  if(typeof CloudSync !== 'undefined' && CloudSync.connected){
     state.syncStatus = 'syncing'; render();
-    DriveSync.connect(async ()=>{
+    CloudSync.connect(async ()=>{
       try{
         const payload = { settings: loadSettings(), history: h, savedAt: new Date().toISOString() };
-        await DriveSync.upload(payload);
+        await CloudSync.upload(payload);
         state.syncStatus = 'ok';
-      }catch(e){ console.error('No se pudo borrar la sesión en Drive', e); state.syncStatus = 'error'; }
+      }catch(e){ console.error('No se pudo borrar la sesión en la nube', e); state.syncStatus = 'error'; }
       render();
     }, ()=>{ state.syncStatus = 'error'; render(); });
   } else {
@@ -667,14 +667,14 @@ function formatHoursAgo(h){
   if(h < 48) return `hace ${Math.round(h)}h`;
   return `hace ${Math.round(h/24)}d`;
 }
-function mergeHistories(localHist, driveHist){
+function mergeHistories(localHist, cloudHist){
   const map = new Map();
-  (driveHist||[]).forEach(s=> map.set(sessionKey(s), s));
+  (cloudHist||[]).forEach(s=> map.set(sessionKey(s), s));
   (localHist||[]).forEach(s=> map.set(sessionKey(s), s)); // local gana en empate
   return [...map.values()].sort((a,b)=> (sessionTimestamp(b)||0) - (sessionTimestamp(a)||0));
 }
 // Total de sesiones, sesiones de los últimos 7 días, y racha de días consecutivos hasta hoy.
-// Compartida entre Historial (histórico local) y Dashboard (histórico local+Drive).
+// Compartida entre Historial (histórico local) y Dashboard (histórico local+nube).
 function computeHistoryStats(history){
   const totalSessions = history.length;
   const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate()-7);
@@ -879,8 +879,8 @@ let state = {
   minExercises: 5,          // mínimo de ejercicios distintos según el nivel de intensidad del día
   routineShortfall: 0,      // >0 si no hubo suficiente variedad para llegar a minExercises
   intensityNote: '',
-  driveRecommendation: null,  // { groups, labels, detail } basado en historial completo de Drive
-  driveRecStatus: 'idle',     // idle | loading | ready | unavailable
+  cloudRecommendation: null,  // { groups, labels, detail } basado en historial completo en la nube
+  cloudRecStatus: 'idle',     // idle | loading | ready | unavailable
   startedAt: null,
   segmentStartedAt: null,   // timestamp del inicio de la estación/descanso actual (para tiempo real)
   exerciseLog: [],          // [{ id, group, seconds }] segundos reales trabajados por ejercicio
@@ -899,51 +899,36 @@ let state = {
   timerId: null,
   workoutClockId: null,
   syncStatus: 'idle',       // idle | syncing | ok | error
-  driveRestored: false,     // se exige antes de generar una rutina nueva
-  driveGateStatus: 'idle',  // idle | syncing | error
+  cloudConnectError: '',    // motivo legible si falla conectar el token
+  cloudRestored: false,     // se exige antes de generar una rutina nueva
+  cloudGateStatus: 'idle',  // idle | syncing | error
   confirmSyncUpload: false,
 };
 
-/* ---------- Google Drive: inicializar y auto-sync ---------- */
-if(typeof DriveSync !== 'undefined'){
-  driveLog('app.js: llamando a DriveSync.init() — location.search =', location.search);
-  DriveSync.init(()=>{
-    // Reconexión silenciosa en segundo plano: no usamos connectDrive() aquí porque sus renders
-    // de estado no deben interferir con una rutina recuperada o en curso.
-    driveLog('app.js: onReady de DriveSync.init — DriveSync.connected =', DriveSync.connected);
-    if(DriveSync.connected){
-      driveLog('app.js: flag activo, intentando reconexión silenciosa en segundo plano');
-      DriveSync.connect(
-        ()=>{ state.syncStatus = 'ok'; },
-        ()=>{ state.syncStatus = 'idle'; }
-      );
-    } else {
-      driveLog('app.js: no hay flag de conexión previa, no se intenta reconectar');
-    }
+/* ---------- Nube propia (worker de Cloudflare): inicializar ---------- */
+if(typeof CloudSync !== 'undefined'){
+  CloudSync.init(()=>{
+    cloudLog('app.js: CloudSync listo — connected =', CloudSync.connected);
   });
 }
-function connectDrive(){
-  state.syncStatus = 'syncing'; render();
-  DriveSync.connect(()=>{
-    driveLog('connectDrive(): reconexión OK, syncStatus = ok');
+// Conecta pegando el token personal del worker (se valida contra el servidor antes de guardarlo).
+async function connectCloud(){
+  const input = document.getElementById('cloudTokenInput');
+  const token = input ? input.value : '';
+  state.syncStatus = 'syncing'; state.cloudConnectError = ''; render();
+  try{
+    await CloudSync.setToken(token);
     state.syncStatus = 'ok';
-    render();
-  }, (resp)=>{
-    driveLog('connectDrive(): reconexión FALLÓ, syncStatus = error. Detalle:', resp);
+    pullHealthFromCloud();
+  }catch(e){
+    cloudLog('connectCloud(): falló', e);
     state.syncStatus = 'error';
-    render();
-  });
-}
-function disconnectDrive(){
-  DriveSync.disconnect();
-  state.syncStatus = 'idle';
+    state.cloudConnectError = e && e.message ? e.message : 'No se pudo conectar';
+  }
   render();
 }
-// Botón de rescate en el tab Nube: por si la cola interna de DriveSync se queda atascada
-// (p.ej. el modo silencioso que nunca contesta), esto la limpia sin cerrar la app.
-function forceResetDrive(){
-  driveLog('forceResetDrive(): el usuario forzó el reinicio manual desde el tab Nube');
-  DriveSync.forceReset();
+function disconnectCloud(){
+  CloudSync.disconnect();
   state.syncStatus = 'idle';
   render();
 }
@@ -951,21 +936,21 @@ function syncNow(){
   if(!state.confirmSyncUpload){ state.confirmSyncUpload = true; render(); return; }
   state.confirmSyncUpload = false;
   state.syncStatus = 'syncing'; render();
-  DriveSync.connect(async ()=>{
+  CloudSync.connect(async ()=>{
     try{
       const payload = { settings: loadSettings(), history: loadHistory(), savedAt: new Date().toISOString() };
-      await DriveSync.upload(payload);
+      await CloudSync.upload(payload);
       state.syncStatus = 'ok';
     }catch(e){ console.error(e); state.syncStatus = 'error'; }
     render();
   }, ()=>{ state.syncStatus = 'error'; render(); });
 }
 function cancelSyncUpload(){ state.confirmSyncUpload=false; render(); }
-function restoreFromDrive(){
+function restoreFromCloud(){
   state.syncStatus = 'syncing'; render();
-  DriveSync.connect(async ()=>{
+  CloudSync.connect(async ()=>{
     try{
-      const data = await DriveSync.download();
+      const data = await CloudSync.download();
       if(data){
         // Nunca reemplazar a ciegas: mezclar evita perder sesiones locales no subidas.
         if(data.settings) saveSettings({ ...data.settings, ...loadSettings() });
@@ -974,75 +959,75 @@ function restoreFromDrive(){
         restoreActiveWorkout(); // una restauración manual nunca debe borrar una rutina en curso
         state.dashboardStatus = 'idle'; state.dashboard = null; // el historial cambió, recalcular al volver a entrar
       }
-      state.driveRestored = true;
+      state.cloudRestored = true;
       state.syncStatus = 'ok';
     }catch(e){ console.error(e); state.syncStatus = 'error'; }
     render();
   }, ()=>{ state.syncStatus = 'error'; render(); });
 }
-function restoreDriveBeforeRoutine(onReady){
-  if(state.driveRestored){ onReady(); return; }
-  state.driveGateStatus = 'syncing'; render();
-  DriveSync.connect(async ()=>{
+function restoreCloudBeforeRoutine(onReady){
+  if(state.cloudRestored){ onReady(); return; }
+  state.cloudGateStatus = 'syncing'; render();
+  CloudSync.connect(async ()=>{
     try{
-      const data = await DriveSync.download();
+      const data = await CloudSync.download();
       if(data){
         if(data.settings) saveSettings({ ...data.settings, ...loadSettings() });
         if(data.history) localStorage.setItem(LS_HISTORY, JSON.stringify(mergeHistories(loadHistory(), data.history)));
       }
-      state.driveRestored = true;
-      state.driveGateStatus = 'idle';
+      state.cloudRestored = true;
+      state.cloudGateStatus = 'idle';
       onReady();
-    }catch(e){ console.error(e); state.driveGateStatus = 'error'; render(); }
-  }, ()=>{ state.driveGateStatus = 'error'; render(); });
+    }catch(e){ console.error(e); state.cloudGateStatus = 'error'; render(); }
+  }, ()=>{ state.cloudGateStatus = 'error'; render(); });
 }
 function autoSyncIfConnected(){
-  if(typeof DriveSync === 'undefined'){
-    driveLog('autoSyncIfConnected(): DriveSync no está disponible');
+  if(typeof CloudSync === 'undefined'){
+    cloudLog('autoSyncIfConnected(): CloudSync no está disponible');
     state.syncStatus = 'error';
     return;
   }
-  driveLog('autoSyncIfConnected(): subiendo automáticamente la rutina finalizada');
+  cloudLog('autoSyncIfConnected(): subiendo automáticamente la rutina finalizada');
   // Pasa por connect() para renovar el token si hace falta (p.ej. tras recargar la página) —
   // llamar a upload() directo fallaba en silencio cada vez que el token no estaba fresco en memoria.
   state.syncStatus = 'syncing';
-  DriveSync.connect(()=>{
+  CloudSync.connect(()=>{
     const payload = { settings: loadSettings(), history: loadHistory(), savedAt: new Date().toISOString() };
-    DriveSync.upload(payload)
-      .then(()=>{ driveLog('autoSyncIfConnected(): upload OK'); state.syncStatus = 'ok'; render(); })
-      .catch(e=>{ driveLog('autoSyncIfConnected(): upload FALLÓ', e); console.error('auto-sync falló', e); state.syncStatus = 'error'; render(); });
+    CloudSync.upload(payload)
+      .then(()=>{ cloudLog('autoSyncIfConnected(): upload OK'); state.syncStatus = 'ok'; render(); })
+      .catch(e=>{ cloudLog('autoSyncIfConnected(): upload FALLÓ', e); console.error('auto-sync falló', e); state.syncStatus = 'error'; render(); });
   }, (resp)=>{
     // La renovación silenciosa del token falló (frecuente en iOS Safari si Google no
     // pudo confirmar la sesión sin mostrar un popup) — no se guardó, avisamos en vez
     // de quedarnos callados; el usuario puede reconectar desde el tab Nube.
-    driveLog('autoSyncIfConnected(): la reconexión falló, no se subió nada. Detalle:', resp);
+    cloudLog('autoSyncIfConnected(): la reconexión falló, no se subió nada. Detalle:', resp);
     state.syncStatus = 'error';
     render();
   });
 }
-function fetchDriveRecommendation(){
-  if(typeof DriveSync === 'undefined' || !DriveSync.connected) return;
-  if(state.driveRecStatus === 'loading' || state.driveRecStatus === 'ready') return; // ya en curso o ya lista
-  state.driveRecStatus = 'loading';
-  DriveSync.connect(async ()=>{
+function fetchCloudRecommendation(){
+  if(typeof CloudSync === 'undefined' || !CloudSync.connected) return;
+  if(state.cloudRecStatus === 'loading' || state.cloudRecStatus === 'ready') return; // ya en curso o ya lista
+  state.cloudRecStatus = 'loading';
+  CloudSync.connect(async ()=>{
     try{
-      const data = await DriveSync.download();
-      const driveHist = (data && data.history) || [];
-      const merged = mergeHistories(loadHistory(), driveHist);
+      const data = await CloudSync.download();
+      const cloudHist = (data && data.history) || [];
+      const merged = mergeHistories(loadHistory(), cloudHist);
       const rec = analyzeForRecommendation(merged);
-      state.driveRecommendation = rec;
-      state.driveRecStatus = rec ? 'ready' : 'unavailable';
+      state.cloudRecommendation = rec;
+      state.cloudRecStatus = rec ? 'ready' : 'unavailable';
       if(rec) state.muscleGroups = [...rec.groups]; // pre-selección real, no solo sugerencia
     }catch(e){
-      console.error('No se pudo traer historial de Drive para la recomendación', e);
-      state.driveRecStatus = 'unavailable';
+      console.error('No se pudo traer historial de la nube para la recomendación', e);
+      state.cloudRecStatus = 'unavailable';
     }
     render();
-  }, ()=>{ state.driveRecStatus = 'unavailable'; render(); });
+  }, ()=>{ state.cloudRecStatus = 'unavailable'; render(); });
 }
 function useRecommendation(){
-  if(!state.driveRecommendation) return;
-  state.muscleGroups = [...state.driveRecommendation.groups];
+  if(!state.cloudRecommendation) return;
+  state.muscleGroups = [...state.cloudRecommendation.groups];
   render();
 }
 
@@ -1062,15 +1047,15 @@ function buildDashboard(history, source){
 function fetchDashboardData(){
   if(state.dashboardStatus === 'loading' || state.dashboardStatus === 'ready') return; // ya en curso o ya lista
   state.dashboardStatus = 'loading';
-  if(typeof DriveSync !== 'undefined' && DriveSync.connected){
-    DriveSync.connect(async ()=>{
+  if(typeof CloudSync !== 'undefined' && CloudSync.connected){
+    CloudSync.connect(async ()=>{
       try{
-        const data = await DriveSync.download();
-        const driveHist = (data && data.history) || [];
-        const merged = mergeHistories(loadHistory(), driveHist);
-        state.dashboard = buildDashboard(merged, 'local+drive');
+        const data = await CloudSync.download();
+        const cloudHist = (data && data.history) || [];
+        const merged = mergeHistories(loadHistory(), cloudHist);
+        state.dashboard = buildDashboard(merged, 'local+cloud');
       }catch(e){
-        console.error('No se pudo traer historial de Drive para el dashboard', e);
+        console.error('No se pudo traer historial de la nube para el dashboard', e);
         state.dashboard = buildDashboard(loadHistory(), 'local');
       }
       state.dashboardStatus = 'ready';
@@ -1094,7 +1079,7 @@ function setDashboardWindow(w){
 function initState(){
   const settings = loadSettings();
   state.equipment = settings.equipment.length ? settings.equipment : ['bodyweight'];
-  state.muscleGroups = MUSCLE_GROUPS.map(m=>m.id); // por defecto todo marcado; el check-in lo pre-ajusta si hay Drive
+  state.muscleGroups = MUSCLE_GROUPS.map(m=>m.id); // por defecto todo marcado; el check-in lo pre-ajusta si hay nube
   state.screen = 'checkin';
   state.health = loadHealth();
   state.workoutStyle = settings.workoutStyle === 'porEjercicio' ? 'porEjercicio' : 'circuito';
@@ -1127,9 +1112,43 @@ function openHealthSyncShortcut(){
   const cancelUrl  = encodeURIComponent(appBaseUrl() + '?xcb=health_cancel');
   const errorUrl   = encodeURIComponent(appBaseUrl() + '?xcb=health_error');
   const url = `shortcuts://x-callback-url/run-shortcut?name=${encodeURIComponent(HEALTH_SYNC_SHORTCUT)}`
-    + '&input=text&text='
+    + `&input=text&text=${encodeURIComponent(healthShortcutInput())}`
     + `&x-success=${successUrl}&x-cancel=${cancelUrl}&x-error=${errorUrl}`;
   window.location.href = url;
+}
+// Entrada del atajo de lectura: si la nube está conectada, le dice a dónde enviar los datos
+// (POST /api/health) para que lleguen aunque el regreso a la app falle. Vacío si no hay nube.
+function healthShortcutInput(){
+  if(typeof CloudSync === 'undefined' || !CloudSync.connected) return '';
+  const token = CloudSync._token();
+  if(!token) return '';
+  return JSON.stringify({ schemaVersion: 1, endpoint: CLOUD_WORKER_ORIGIN + '/api/health', token });
+}
+// Copia de respaldo en el servidor de lo que devolvió el atajo por callback.
+function pushHealthToCloud(raw){
+  if(typeof CloudSync === 'undefined' || !CloudSync.connected || !raw) return;
+  CloudSync.uploadHealth(raw).catch(e=> console.error('No se pudo guardar Salud en la nube', e));
+}
+// Trae la última lectura de Salud del servidor (la que el atajo envió directo) y la usa si es
+// más reciente que la local. Su antigüedad se mide desde que llegó al servidor, no desde ahora.
+let healthPullInFlight = false;
+function pullHealthFromCloud(){
+  if(typeof CloudSync === 'undefined' || !CloudSync.connected || healthPullInFlight) return;
+  healthPullInFlight = true;
+  CloudSync.latestHealth().then(latest=>{
+    if(!latest || !latest.data || !latest.receivedAt) return;
+    const receivedMs = Date.parse(latest.receivedAt);
+    const local = loadHealth();
+    const localMs = local ? Date.parse(local.syncedAt) : NaN;
+    if(Number.isFinite(localMs) && localMs >= receivedMs) return;
+    const health = GymHealth.parse(latest.data);
+    health.syncedAt = latest.receivedAt;
+    saveHealth(health);
+    state.health = health;
+    state.healthSyncMessage = '';
+    render();
+  }).catch(e=> console.error('No se pudo leer Salud de la nube', e))
+    .finally(()=>{ healthPullInFlight = false; });
 }
 function parseShortcutResult(raw){
   if(!raw) return null;
@@ -1260,13 +1279,6 @@ function handleShortcutCallback(){
   const params = new URLSearchParams(location.search);
   const xcb = params.get('xcb');
   if(!xcb) return;
-  // Diagnóstico: ¿el flag de "ya conecté Drive antes" SIGUE en localStorage justo al volver
-  // del Shortcut, antes de que se intente cualquier reconexión? Si aquí ya no está, algo lo
-  // está borrando antes de tiempo (no es un fallo de la reconexión silenciosa en sí).
-  try{
-    const flagAtCallback = localStorage.getItem(DRIVE_CONNECTED_KEY);
-    driveLog(`handleShortcutCallback(xcb="${xcb}"): flag en localStorage al llegar = ${JSON.stringify(flagAtCallback)}`);
-  }catch(e){ driveLog('handleShortcutCallback: no se pudo leer localStorage', e); }
   if(xcb === 'health_success'){
     // Accept both query and fragment callbacks; Shortcuts has used both forms
     // across iOS versions, and URLSearchParams decodes only one layer.
@@ -1280,6 +1292,7 @@ function handleShortcutCallback(){
         saveHealth(health);
         state.health = health;
         state.healthSyncMessage = '';
+        pushHealthToCloud(data);
       }catch(e){
         console.error('No se pudo leer el resultado del Shortcut', e);
         state.healthSyncMessage = 'Atajos devolvió un resultado que la app no pudo leer. Abre el atajo y ejecútalo una vez para revisar sus permisos de Salud.';
@@ -1300,16 +1313,9 @@ function handleShortcutCallback(){
     restoreSessionAfterHealthLog(sid, from);
     const raw = params.get('result');
     if(raw && state.lastSession){
-      try{
-        const data = JSON.parse(raw);
-        let cal = typeof data.calorias === 'number' ? data.calorias : parseFloat(data.calorias);
-        if(!isNaN(cal) && cal > 0){
-          // límite de seguridad ante datos de FC atípicos: no dejar que se dispare fuera de un rango razonable
-          const baseline = state.lastSession.calories || cal;
-          cal = Math.round(Math.min(baseline * 3, Math.max(baseline * 0.5, cal)));
-          state.lastSession.calories = cal;
-        }
-      }catch(e){ console.error('No se pudo leer las calorías ajustadas por FC', e); }
+      const adjusted = adjustedCaloriesFromLog(parseShortcutResult(raw), state.lastSession.calories);
+      if(adjusted != null) state.lastSession.calories = adjusted;
+      else console.error('Calorías ajustadas por FC ilegibles o fuera de rango; se conserva la estimación', raw);
     }
     if(state.lastSession){
       updateHistorySession(sessionKey(state.lastSession), s=>{
@@ -1334,6 +1340,17 @@ function handleShortcutCallback(){
 // Recupera la sesión que se estaba registrando (por sid si lo tenemos; si no, la más
 // reciente y solo si es de hace poco) y deja la pantalla en el lugar correcto para verla:
 // 'done' vuelve a la pantalla de fin de rutina, 'historial' se queda en el tab Historial.
+// Valida las calorías que devuelve el atajo de registro. Un valor fuera de 0,5x–3x de la
+// estimación de la app casi siempre es un error de unidad (0,055 por kcal÷1000, ~4,2x por kJ),
+// no un ajuste por FC: se descarta en vez de recortarlo, para no guardar un número inventado.
+function adjustedCaloriesFromLog(data, baseline){
+  if(!data || typeof data !== 'object') return null;
+  const cal = typeof data.calorias === 'number' ? data.calorias : parseFloat(data.calorias);
+  if(!Number.isFinite(cal) || cal <= 0) return null;
+  if(!(baseline > 0)) return Math.round(cal);
+  if(cal < baseline * 0.5 || cal > baseline * 3) return null;
+  return Math.round(cal);
+}
 function restoreSessionAfterHealthLog(sid, from){
   const h = loadHistory();
   let session = null;
@@ -1457,7 +1474,7 @@ function confirmCheckin(){
   }
   state.intensityResult = result;
   state.screen = 'equip';
-  fetchDriveRecommendation();
+  fetchCloudRecommendation();
   render();
 }
 function backToCheckin(){ state.screen = 'checkin'; render(); }
@@ -1479,8 +1496,8 @@ function toggleMuscle(id){
 }
 function confirmMuscles(){
   if(state.muscleGroups.length === 0){ return; }
-  if(typeof DriveSync === 'undefined'){ state.driveGateStatus='error'; render(); return; }
-  restoreDriveBeforeRoutine(generateSelectedRoutine);
+  if(typeof CloudSync === 'undefined'){ state.cloudGateStatus='error'; render(); return; }
+  restoreCloudBeforeRoutine(generateSelectedRoutine);
 }
 function generateSelectedRoutine(){
   const intensity = state.intensityResult || { workSeconds: WORK, maxStations: null, setsAdjust: 0, excludeIds: [], minExercises: 5, note: '' };
@@ -1807,9 +1824,9 @@ function newRoutine(){
   state.intensityResult = null;
   state.expandedExerciseId = null;
   state.workoutRecovered = false;
-  // el historial cambió (se acaba de guardar/subir una sesión) — refresca la recomendación de Drive
-  state.driveRecommendation = null;
-  state.driveRecStatus = 'idle';
+  // el historial cambió (se acaba de guardar/subir una sesión) — refresca la recomendación de la nube
+  state.cloudRecommendation = null;
+  state.cloudRecStatus = 'idle';
   render();
 }
 function goTab(tab){
@@ -1839,7 +1856,7 @@ function setWeightUnit(unit){
 function render(){
   const app = document.getElementById('app');
   // Si el usuario está escribiendo en el campo de peso corporal, un re-render de fondo
-  // (p.ej. una sincronización de Drive resolviendo) no debe borrarle lo que ya tecleó.
+  // (p.ej. una sincronización con la nube resolviendo) no debe borrarle lo que ya tecleó.
   const active = document.activeElement;
   const preserve = (active && active.id === 'weightInput') ? { value: active.value, start: active.selectionStart, end: active.selectionEnd } : null;
   app.innerHTML = renderContent() + renderTabbar();
@@ -1994,15 +2011,15 @@ function renderEquip(){
   `;
 }
 
-function renderDriveRecommendation(){
-  if(state.driveRecStatus === 'loading'){
-    return `<div class="card" style="padding:12px 14px;"><p style="font-size:12.5px;color:var(--chalk-dim);margin:0;">📊 Revisando tu historial en Drive...</p></div>`;
+function renderCloudRecommendation(){
+  if(state.cloudRecStatus === 'loading'){
+    return `<div class="card" style="padding:12px 14px;"><p style="font-size:12.5px;color:var(--chalk-dim);margin:0;">📊 Revisando tu historial en la nube...</p></div>`;
   }
-  if(state.driveRecStatus === 'ready' && state.driveRecommendation){
-    const rec = state.driveRecommendation;
+  if(state.cloudRecStatus === 'ready' && state.cloudRecommendation){
+    const rec = state.cloudRecommendation;
     return `
       <div class="card" style="border-color:var(--accent);padding:14px;">
-        <p style="font-size:11.5px;letter-spacing:1px;text-transform:uppercase;color:var(--chalk-dim);margin:0 0 8px;">📊 Basado en tu historial (Drive)</p>
+        <p style="font-size:11.5px;letter-spacing:1px;text-transform:uppercase;color:var(--chalk-dim);margin:0 0 8px;">📊 Basado en tu historial (nube)</p>
         <p style="font-size:17px;font-weight:800;margin:0 0 4px;">Pre-seleccionamos: ${rec.labels.join(' y ')}</p>
         <p style="font-size:12.5px;color:var(--chalk-dim);margin:0 0 10px;">${rec.detail}. Ajusta libremente los tiles de abajo si no estás de acuerdo.</p>
         <button class="btn-ghost" style="border:none;background:none;color:var(--accent);font-size:12px;text-decoration:underline;padding:0;" onclick="useRecommendation()">🔁 Volver a esta recomendación</button>
@@ -2040,10 +2057,10 @@ function renderMuscles(){
         <p style="font-size:12.5px;color:var(--chalk-dim);margin:0;">⚠️ ${selectedWarnings.map(m=>`${m.label} ${formatHoursAgo(hoursSinceGroupTrained(m.id,history))}`).join(', ')} — quizás no se ha recuperado del todo. Puedes continuar si te sientes bien.</p>
       </div>`
     : '';
-  const driveGateNote = state.driveGateStatus === 'syncing'
-    ? `<div class="card" style="border-color:var(--accent);padding:12px 14px;"><p style="font-size:12.5px;margin:0;color:var(--chalk-dim);">☁️ Conectando y restaurando tu respaldo de Drive antes de crear la rutina…</p></div>`
-    : state.driveGateStatus === 'error'
-      ? `<div class="card" style="border-color:var(--bad);padding:12px 14px;"><p style="font-size:12.5px;margin:0;color:var(--chalk-dim);">⚠️ Para proteger tu historial debes conectar y restaurar Google Drive antes de generar la rutina. Revisa la conexión e inténtalo otra vez.</p></div>` : '';
+  const cloudGateNote = state.cloudGateStatus === 'syncing'
+    ? `<div class="card" style="border-color:var(--accent);padding:12px 14px;"><p style="font-size:12.5px;margin:0;color:var(--chalk-dim);">☁️ Conectando y restaurando tu respaldo en la nube antes de crear la rutina…</p></div>`
+    : state.cloudGateStatus === 'error'
+      ? `<div class="card" style="border-color:var(--bad);padding:12px 14px;"><p style="font-size:12.5px;margin:0;color:var(--chalk-dim);">⚠️ Para proteger tu historial debes conectar y restaurar tu respaldo en la nube antes de generar la rutina. Revisa la conexión e inténtalo otra vez.</p></div>` : '';
 
   return `
     <header>
@@ -2051,11 +2068,11 @@ function renderMuscles(){
       <h1>¿Qué te sientes en condición de trabajar?</h1>
       <div class="sub">Desmarca zonas con fatiga o molestia</div>
     </header>
-    ${renderDriveRecommendation()}
+    ${renderCloudRecommendation()}
     <div class="equip-grid">${items}</div>
     ${recoveryNote}
-    ${driveGateNote}
-    <button class="btn-primary btn-block" style="margin-top:10px;" onclick="confirmMuscles()" ${state.driveGateStatus==='syncing'?'disabled':''}>${state.driveGateStatus==='syncing'?'Restaurando Drive…':'Generar rutina'}</button>
+    ${cloudGateNote}
+    <button class="btn-primary btn-block" style="margin-top:10px;" onclick="confirmMuscles()" ${state.cloudGateStatus==='syncing'?'disabled':''}>${state.cloudGateStatus==='syncing'?'Restaurando respaldo…':'Generar rutina'}</button>
     <div style="text-align:center;margin-top:10px;">
       <button class="btn-ghost" style="background:none;border:none;color:var(--chalk-dim);font-size:12.5px;text-decoration:underline;" onclick="backToEquip()">← Cambiar equipo</button>
     </div>
@@ -2278,12 +2295,12 @@ function renderDone(){
   const earlyNote = s && s.finishedEarly
     ? `<p style="color:var(--accent);font-size:12.5px;margin-top:4px;">Terminaste antes de tiempo — se guardó lo que alcanzaste a hacer.</p>`
     : '';
-  // Nota: no se condiciona a DriveSync.connected porque cualquier fallo de reconexión (real o
+  // Nota: no se condiciona a CloudSync.connected porque cualquier fallo de reconexión (real o
   // por timeout del modo silencioso) ya lo pone en false — si dependiera de "connected", esta
   // nota nunca se mostraría justo quando más hace falta avisar.
-  const driveSyncNote = (typeof DriveSync !== 'undefined' && state.syncStatus === 'error')
+  const cloudSyncNote = (typeof CloudSync !== 'undefined' && state.syncStatus === 'error')
     ? `<div class="card" style="border-color:var(--bad);padding:12px 14px;">
-        <p style="font-size:12.5px;color:var(--chalk-dim);margin:0 0 8px;">⚠️ No se pudo reconectar con Google Drive automáticamente — tu rutina está guardada en este teléfono, pero todavía no en la nube.</p>
+        <p style="font-size:12.5px;color:var(--chalk-dim);margin:0 0 8px;">⚠️ No se pudo subir tu rutina a la nube — tu rutina está guardada en este teléfono, pero todavía no en la nube.</p>
         <button class="btn-ghost btn-block" onclick="goTab('nube')">☁️ Toca para reconectar</button>
       </div>`
     : '';
@@ -2311,7 +2328,7 @@ function renderDone(){
       <p>Estaciones completadas y guardadas en tu historial.</p>
       ${earlyNote}
     </div>
-    ${driveSyncNote}
+    ${cloudSyncNote}
     ${caloriesCard}
     <div class="card">
       <div class="eyebrow" style="margin-bottom:8px;">Estiramientos sugeridos</div>
@@ -2336,7 +2353,7 @@ function renderDashboard(){
     `;
   }
   const d = state.dashboard;
-  const sourceLabel = d.source === 'local+drive' ? 'Local + Drive' : 'Solo este teléfono';
+  const sourceLabel = d.source === 'local+cloud' ? 'Local + nube' : 'Solo este teléfono';
 
   const statsCard = `
     <div class="stat-row">
@@ -2409,8 +2426,8 @@ function renderHistorial(){
   const { totalSessions, thisWeek, streak } = computeHistoryStats(history);
 
   const syncMsg = {
-    idle: '', syncing: '⏳ Borrando en Drive...',
-    ok: '✅ Historial actualizado en Drive', error: '⚠️ No se pudo actualizar Drive, se borró solo en este teléfono'
+    idle: '', syncing: '⏳ Borrando en la nube...',
+    ok: '✅ Historial actualizado en la nube', error: '⚠️ No se pudo actualizar la nube, se borró solo en este teléfono'
   }[state.syncStatus] || '';
 
   const sessionsHtml = history.length === 0
@@ -2462,55 +2479,49 @@ function renderHistorial(){
 }
 
 function renderNube(){
-  const connected = typeof DriveSync !== 'undefined' && DriveSync.connected;
-  const lastSync = (typeof DriveSync !== 'undefined' && DriveSync.lastSync)
-    ? new Date(DriveSync.lastSync).toLocaleString('es', {dateStyle:'short', timeStyle:'short'})
+  const connected = typeof CloudSync !== 'undefined' && CloudSync.connected;
+  const lastSync = (typeof CloudSync !== 'undefined' && CloudSync.lastSync)
+    ? new Date(CloudSync.lastSync).toLocaleString('es', {dateStyle:'short', timeStyle:'short'})
     : 'Nunca';
 
   const statusMsg = {
     idle: '', syncing: '⏳ Sincronizando...',
     ok: '✅ Listo',
-    // Si "connected" ya es false, el fallo fue de la reconexión misma (silenciosa o no) —
-    // no de una subida/descarga con un token que sí seguía siendo válido.
-    error: connected ? '⚠️ Hubo un error, intenta de nuevo' : '⚠️ No se pudo reconectar automáticamente — toca para reconectar',
+    error: connected ? '⚠️ Hubo un error, intenta de nuevo' : `⚠️ ${state.cloudConnectError || 'No se pudo conectar'}`,
   }[state.syncStatus];
-
-  // Red de seguridad por si la cola interna de DriveSync se queda atascada (p.ej. el modo
-  // silencioso que nunca contesta): limpia todo el estado local sin tener que cerrar la app.
-  const forceResetControl = `<button class="btn-ghost btn-block" style="margin-top:10px;color:var(--chalk-dim);font-size:12px;" onclick="forceResetDrive()">🔧 Forzar reinicio de conexión</button>`;
 
   if(!connected){
     return `
-      <header><div class="eyebrow">Respaldo</div><h1>Google Drive</h1>
-      <div class="sub">Tu historial se guarda en un archivo privado de tu Drive</div></header>
+      <header><div class="eyebrow">Respaldo</div><h1>Nube</h1>
+      <div class="sub">Tu historial se guarda en tu propio servidor (Cloudflare)</div></header>
       <div class="card">
         <p style="color:var(--chalk-dim);font-size:13.5px;line-height:1.5;margin-bottom:14px;">
-          Solo se guarda tu historial de rutinas — no compartimos ni leemos ningún otro archivo de tu Drive.
+          Pega tu token personal una sola vez. Queda guardado en este teléfono; no hace falta volver a iniciar sesión.
         </p>
-        <button class="btn-primary btn-block" onclick="connectDrive()">Conectar con Google Drive</button>
+        <input id="cloudTokenInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Token"
+          style="width:100%;background:var(--plate);border:1px solid var(--line);border-radius:10px;color:var(--chalk);font-size:16px;padding:12px 14px;margin-bottom:12px;">
+        <button class="btn-primary btn-block" onclick="connectCloud()" ${state.syncStatus==='syncing'?'disabled':''}>Conectar</button>
         ${statusMsg?`<p style="text-align:center;font-size:13px;margin-top:10px;">${statusMsg}</p>`:''}
       </div>
-      ${forceResetControl}
     `;
   }
 
   return `
-    <header><div class="eyebrow">Respaldo</div><h1>Google Drive</h1></header>
+    <header><div class="eyebrow">Respaldo</div><h1>Nube</h1></header>
     <div class="card">
       <div class="ex-row"><span>Estado</span><span style="color:var(--good);font-weight:700;">Conectado ✓</span></div>
       <div class="ex-row"><span>Última sincronización</span><span>${lastSync}</span></div>
     </div>
     ${state.confirmSyncUpload ? `
       <div class="card" style="border-color:var(--accent);padding:13px 14px;">
-        <p style="font-size:12.5px;color:var(--chalk-dim);line-height:1.45;margin:0 0 10px;">⚠️ Esta acción sube el historial de este teléfono y puede reemplazar un respaldo de Drive. Si aún no restauraste datos previos, primero usa “Restaurar desde Drive” para mezclarlos y evitar pérdidas.</p>
+        <p style="font-size:12.5px;color:var(--chalk-dim);line-height:1.45;margin:0 0 10px;">⚠️ Esta acción sube el historial de este teléfono como el respaldo más reciente. Si aún no restauraste datos previos, primero usa “Restaurar desde la nube” para mezclarlos. Las versiones anteriores se conservan en el servidor.</p>
         <div style="display:flex;gap:8px;"><button class="btn-primary" style="flex:1;padding:10px;" onclick="syncNow()">Entiendo, sincronizar</button><button class="btn-ghost" style="flex:1;padding:10px;" onclick="cancelSyncUpload()">Cancelar</button></div>
       </div>` : `<button class="btn-primary btn-block" onclick="syncNow()">Sincronizar ahora</button>`}
     <div style="height:10px;"></div>
-    <button class="btn-ghost btn-block" onclick="restoreFromDrive()">Restaurar desde Drive</button>
+    <button class="btn-ghost btn-block" onclick="restoreFromCloud()">Restaurar desde la nube</button>
     <div style="height:10px;"></div>
-    <button class="btn-ghost btn-block" style="color:var(--bad);" onclick="disconnectDrive()">Desconectar</button>
+    <button class="btn-ghost btn-block" style="color:var(--bad);" onclick="disconnectCloud()">Desconectar</button>
     ${statusMsg?`<p style="text-align:center;font-size:13px;margin-top:10px;">${statusMsg}</p>`:''}
-    ${forceResetControl}
   `;
 }
 
@@ -2542,7 +2553,7 @@ function renderAjustes(){
       <button class="btn-primary btn-block" onclick="saveWeight()">Guardar peso</button>
       ${weightMsg}
       <p style="color:var(--chalk-dim);font-size:12px;line-height:1.5;margin:14px 0 0;">
-        Se usa solo para estimar las calorías quemadas por rutina (fórmula MET estándar). No se comparte ni se sube a ningún lado excepto tu propio respaldo de Drive.
+        Se usa solo para estimar las calorías quemadas por rutina (fórmula MET estándar). No se comparte ni se sube a ningún lado excepto tu propio respaldo en la nube.
       </p>
     </div>
     <div class="card" style="padding:13px 14px;">
@@ -2557,6 +2568,14 @@ function renderAjustes(){
 // nunca debe dejar la pantalla en blanco — siempre se intenta dibujar algo.
 try{ handleShortcutCallback(); }catch(e){ console.error('handleShortcutCallback falló', e); }
 render();
+pullHealthFromCloud();
+// Si el atajo envió los datos directo al worker pero iOS no regresó a la app, se recogen
+// en cuanto el usuario vuelve a ella.
+if(typeof document !== 'undefined' && document.addEventListener){
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState === 'visible') pullHealthFromCloud();
+  });
+}
 
 /* Registrar service worker para funcionamiento offline */
 if('serviceWorker' in navigator){

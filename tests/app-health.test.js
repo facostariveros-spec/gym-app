@@ -9,7 +9,7 @@ function app(payload){
   const context = vm.createContext({console,URLSearchParams,setTimeout,clearTimeout,setInterval,clearInterval,
     location:{origin:'https://example.com',pathname:'/gym-app/',search:query},
     history:{replaceState(){}},navigator:{},window:{addEventListener(){}},
-    document:{getElementById:()=>root},driveLog(){},DRIVE_CONNECTED_KEY:'drive',
+    document:{getElementById:()=>root},cloudLog(){},
     localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
   for(const file of ['health-data.js','app.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
   return {context,storage,root};
@@ -75,4 +75,75 @@ test('pelota: catálogo completo, filtro de equipo e imágenes sin enlaces rotos
     }
     if(!COMPLETE_GYM_EQUIPMENT.includes('yoga_ball')) throw Error('Falta equipo en preset');
   `,context);
+});
+test('registro kcal de punta a punta: sesión de 54 min → atajo → callback',()=>{
+  const sent = app();
+  sent.context.window.location = {href:''};
+  vm.runInContext(`openHealthLogShortcut({date:'2026-10-08',completedAt:'2026-10-08T18:00:00.000Z',
+    exerciseIds:['a'],durationMinutes:54,esCardio:false,calories:54.6})`, sent.context);
+  const payload = JSON.parse(new URL(sent.context.window.location.href).searchParams.get('text'));
+  assert.equal(payload.activeEnergyKcal,55);
+  assert.equal(payload.baselineCalories,55);
+  assert.equal(payload.energyUnit,'kcal');
+  assert.equal(payload.durationMinutes,54);
+
+  const back = (result)=>{
+    const a = app();
+    const s = {date:'2026-10-08',completedAt:new Date().toISOString(),exerciseIds:['a'],durationMinutes:54,calories:55};
+    a.storage.set('rutina-gym:history',JSON.stringify([s]));
+    const q = new URLSearchParams({xcb:'log_success',sid:s.completedAt+'|a',from:'done'});
+    if(result!=null) q.set('result',result);
+    a.context.location.search = '?'+q;
+    vm.runInContext('handleShortcutCallback()',a.context);
+    return JSON.parse(a.storage.get('rutina-gym:history'))[0];
+  };
+  const json = JSON.stringify({calorias:60});
+  assert.equal(back(json).calories,60);
+  assert.equal(back(encodeURIComponent(json)).calories,60);   // doble codificación de x-callback
+  assert.equal(back(JSON.stringify(json)).calories,60);       // Texto que envuelve un Diccionario
+  assert.equal(back(JSON.stringify({calorias:0.055})).calories,55); // kcal÷1000: se descarta
+  assert.equal(back(JSON.stringify({calorias:230})).calories,55);   // kJ: se descarta
+  const none = back(null);
+  assert.equal(none.calories,55);
+  assert.equal(none.healthLogged,true);
+});
+
+function appWithCloud(latest){
+  const storage = new Map(), root = {innerHTML:''}, uploads = [];
+  const context = vm.createContext({console,URLSearchParams,setTimeout,clearTimeout,setInterval,clearInterval,
+    location:{origin:'https://example.com',pathname:'/gym-app/',search:''},
+    history:{replaceState(){}},navigator:{},window:{addEventListener(){}},
+    document:{getElementById:()=>root},cloudLog(){},CLOUD_WORKER_ORIGIN:'https://worker.example',
+    CloudSync:{connected:true,lastSync:null,init(cb){cb&&cb();},_token:()=>'tok',
+      uploadHealth:async d=>{uploads.push(d);return {ok:true};},latestHealth:async()=>latest},
+    localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
+  for(const file of ['health-data.js','app.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
+  return {context,storage,root,uploads};
+}
+test('con la nube conectada, el atajo recibe endpoint y token, y el callback se respalda en el servidor',()=>{
+  const {context,uploads}=appWithCloud(null);
+  const input = JSON.parse(vm.runInContext('healthShortcutInput()',context));
+  assert.equal(input.endpoint,'https://worker.example/api/health');
+  assert.equal(input.token,'tok');
+  const now=Date.now();
+  const data={schemaVersion:2,restingHR:60,sleepSamplesTSV:`${new Date(now-7*3600000).toISOString()}\t${new Date(now-3600000).toISOString()}\tCore`};
+  context.location.search='?'+new URLSearchParams({xcb:'health_success',result:JSON.stringify(data)});
+  vm.runInContext('handleShortcutCallback()',context);
+  assert.equal(uploads.length,1);
+  assert.equal(uploads[0].restingHR,60);
+});
+test('adopta la lectura del servidor si es más reciente y la fecha cuenta desde que llegó',async()=>{
+  const now=Date.now(), receivedAt=new Date(now-2*3600000).toISOString();
+  const data={schemaVersion:2,restingHR:57,sleepSamplesTSV:`${new Date(now-10*3600000).toISOString()}\t${new Date(now-3*3600000).toISOString()}\tCore`};
+  const {storage,root}=appWithCloud({id:1,receivedAt,data});
+  await new Promise(r=>setTimeout(r,10));
+  const saved=JSON.parse(storage.get('rutina-gym:health'));
+  assert.equal(saved.sleepHours,7);
+  assert.equal(saved.restingHR,57);
+  assert.equal(saved.syncedAt,receivedAt);
+  assert.match(root.innerHTML,/7\.0h/);
+});
+test('sin nube, el atajo de lectura no recibe token',()=>{
+  const {context}=app();
+  assert.equal(vm.runInContext("typeof healthShortcutInput === 'function' ? healthShortcutInput() : 'missing'",context),'');
 });

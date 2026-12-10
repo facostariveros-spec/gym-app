@@ -1,11 +1,11 @@
-const CACHE_NAME = 'rutina-gym-v4-health-sync';
+const CACHE_NAME = 'rutina-gym-v5-cloud';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
   './health-data.js',
-  './drive-sync.js',
+  './cloud-sync.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -32,7 +32,8 @@ self.addEventListener('activate', (event) => {
 // internet, y solo cae a la caché (offline) si la red falla.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  if (event.request.url.includes('googleapis.com') || event.request.url.includes('accounts.google.com')) return;
+  // La API del worker nunca se cachea: siempre datos frescos (y lleva el token).
+  if (new URL(event.request.url).pathname.startsWith('/api/')) return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {
