@@ -6,12 +6,8 @@
    (el ITP de Safari ya no rompe la reconexión).
    ========================================================= */
 
-const CLOUD_WORKER_ORIGIN = 'https://gym-app.facostariveros.workers.dev';
-// Si la app se sirve desde el worker (o desde `wrangler dev` en local), usar rutas relativas:
-// mismo origen, sin CORS. Desde GitHub Pages se llama al worker de producción.
-const CLOUD_API = (typeof location !== 'undefined'
-  && (location.origin === CLOUD_WORKER_ORIGIN || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
-  ? '' : CLOUD_WORKER_ORIGIN;
+// La app se sirve desde el propio worker: la API es del mismo origen (rutas relativas, sin CORS).
+const CLOUD_API = '';
 const CLOUD_TOKEN_KEY = 'rutina-gym:cloud-token';
 const CLOUD_LAST_SYNC_KEY = 'rutina-gym:cloud-last-sync';
 const CLOUD_TIMEOUT_MS = 15000;

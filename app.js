@@ -113,24 +113,24 @@ const BALL_IMAGE_SLUGS = {
   ball_dead_bug: 'dead-bug'
 };
 const BALL_EXERCISE_PHOTOS = {
-  ball_wall_squat: 'https://gym-app.facostariveros.workers.dev/img/free/Weighted_Ball_Side_Bend/0.jpg',
-  ball_leg_curl: 'https://gym-app.facostariveros.workers.dev/img/free/Ball_Leg_Curl/0.jpg',
-  ball_glute_bridge: 'https://gym-app.facostariveros.workers.dev/img/free/Exercise_Ball_Pull-In/0.jpg',
-  ball_crunch: 'https://gym-app.facostariveros.workers.dev/img/free/Exercise_Ball_Crunch/0.jpg',
-  ball_plank: 'https://gym-app.facostariveros.workers.dev/img/free/Push_Press/0.jpg',
-  ball_dead_bug: 'https://gym-app.facostariveros.workers.dev/img/free/Exercise_Ball_Pull-In/0.jpg',
-  ball_pike: 'https://gym-app.facostariveros.workers.dev/img/free/Push_Press/0.jpg',
-  ball_lateral_rollout: 'https://gym-app.facostariveros.workers.dev/img/free/Exercise_Ball_Pull-In/0.jpg',
-  ball_hamstring_bridge: 'https://gym-app.facostariveros.workers.dev/img/free/Ball_Leg_Curl/0.jpg',
-  ball_back_extension: 'https://gym-app.facostariveros.workers.dev/img/free/Weighted_Ball_Hyperextension/0.jpg',
-  ball_adductor_squeeze: 'https://gym-app.facostariveros.workers.dev/img/free/Weighted_Ball_Side_Bend/0.jpg'
+  ball_wall_squat: '/img/free/Weighted_Ball_Side_Bend/0.jpg',
+  ball_leg_curl: '/img/free/Ball_Leg_Curl/0.jpg',
+  ball_glute_bridge: '/img/free/Exercise_Ball_Pull-In/0.jpg',
+  ball_crunch: '/img/free/Exercise_Ball_Crunch/0.jpg',
+  ball_plank: '/img/free/Push_Press/0.jpg',
+  ball_dead_bug: '/img/free/Exercise_Ball_Pull-In/0.jpg',
+  ball_pike: '/img/free/Push_Press/0.jpg',
+  ball_lateral_rollout: '/img/free/Exercise_Ball_Pull-In/0.jpg',
+  ball_hamstring_bridge: '/img/free/Ball_Leg_Curl/0.jpg',
+  ball_back_extension: '/img/free/Weighted_Ball_Hyperextension/0.jpg',
+  ball_adductor_squeeze: '/img/free/Weighted_Ball_Side_Bend/0.jpg'
 };
 // Free Exercise DB aporta las dos fotos del crunch sobre pelota, una variante
 // que no está disponible como tal en RepDB.
 const BALL_PHOTO_URLS = {
   ball_crunch: {
-    start: 'https://gym-app.facostariveros.workers.dev/img/free/Exercise_Ball_Crunch/0.jpg',
-    peak: 'https://gym-app.facostariveros.workers.dev/img/free/Exercise_Ball_Crunch/1.jpg'
+    start: '/img/free/Exercise_Ball_Crunch/0.jpg',
+    peak: '/img/free/Exercise_Ball_Crunch/1.jpg'
   }
 };
 const REPDB_SINGLE_POSE = new Set(['burpees','wall-sit','side-plank','high-knees']);
@@ -138,7 +138,7 @@ function repdbImageUrl(ex, phase){
   const slug = BALL_IMAGE_SLUGS[ex.id] || REPDB_IMAGE_SLUGS[ex.id];
   if(!slug) return null;
   const suffix = REPDB_SINGLE_POSE.has(slug) ? 'main' : phase;
-  return `https://gym-app.facostariveros.workers.dev/img/repdb/${slug}-${suffix}.webp`;
+  return `/img/repdb/${slug}-${suffix}.webp`;
 }
 
 // Dirección del movimiento para la flecha, por ejercicio (solo los que tienen foto).
@@ -422,7 +422,7 @@ const STRETCH_IMAGE_SLUGS = {
 };
 function stretchImageUrl(group){
   const slug = STRETCH_IMAGE_SLUGS[group];
-  return slug ? `https://gym-app.facostariveros.workers.dev/img/repdb/${slug}-${group==='brazos' ? 'start' : 'main'}.webp` : '';
+  return slug ? `/img/repdb/${slug}-${group==='brazos' ? 'start' : 'main'}.webp` : '';
 }
 
 /* ---------- Peso por ejercicio: unidad, conversión, sugerencia ---------- */
@@ -1122,7 +1122,7 @@ function healthShortcutInput(){
   if(typeof CloudSync === 'undefined' || !CloudSync.connected) return '';
   const token = CloudSync._token();
   if(!token) return '';
-  return JSON.stringify({ schemaVersion: 1, endpoint: CLOUD_WORKER_ORIGIN + '/api/health', token });
+  return JSON.stringify({ schemaVersion: 1, endpoint: location.origin + '/api/health', token });
 }
 // Copia de respaldo en el servidor de lo que devolvió el atajo por callback.
 function pushHealthToCloud(raw){

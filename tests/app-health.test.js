@@ -111,9 +111,9 @@ test('registro kcal de punta a punta: sesión de 54 min → atajo → callback',
 function appWithCloud(latest){
   const storage = new Map(), root = {innerHTML:''}, uploads = [];
   const context = vm.createContext({console,URLSearchParams,setTimeout,clearTimeout,setInterval,clearInterval,
-    location:{origin:'https://example.com',pathname:'/gym-app/',search:''},
+    location:{origin:'https://worker.example',pathname:'/',search:''},
     history:{replaceState(){}},navigator:{},window:{addEventListener(){}},
-    document:{getElementById:()=>root},cloudLog(){},CLOUD_WORKER_ORIGIN:'https://worker.example',
+    document:{getElementById:()=>root},cloudLog(){},
     CloudSync:{connected:true,lastSync:null,init(cb){cb&&cb();},_token:()=>'tok',
       uploadHealth:async d=>{uploads.push(d);return {ok:true};},latestHealth:async()=>latest},
     localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
