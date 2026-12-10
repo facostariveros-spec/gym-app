@@ -1859,7 +1859,19 @@ function render(){
   // (p.ej. una sincronización con la nube resolviendo) no debe borrarle lo que ya tecleó.
   const active = document.activeElement;
   const preserve = (active && active.id === 'weightInput') ? { value: active.value, start: active.selectionStart, end: active.selectionEnd } : null;
-  app.innerHTML = renderContent() + renderTabbar();
+  // Animaciones de entrada solo cuando algo aparece de verdad (cambio de pantalla dentro de
+  // un mismo tab, o el visor de imágenes que se abre), nunca en cada redibujado.
+  const screenKey = state.tab === 'rutina' ? `${state.tab}:${state.screen}` : state.tab;
+  const screenChanged = render._lastScreen !== undefined && render._lastScreen !== screenKey
+    && render._lastTab === state.tab; // cambiar de tab es frecuente: sin animación
+  const canQuery = typeof app.querySelector === 'function';
+  const hadModal = canQuery && !!app.querySelector('.exercise-modal');
+  app.innerHTML = `<div class="screen${screenChanged ? ' screen-enter' : ''}">${renderContent()}</div>` + renderTabbar();
+  if(screenChanged && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+  const modal = canQuery ? app.querySelector('.exercise-modal') : null;
+  if(modal && !hadModal) modal.classList.add('enter');
+  render._lastScreen = screenKey;
+  render._lastTab = state.tab;
   if(preserve){
     const el = document.getElementById('weightInput');
     if(el){
