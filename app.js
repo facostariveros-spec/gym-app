@@ -497,6 +497,10 @@ const LS_SETTINGS = 'rutina-gym:settings';
 const LS_HISTORY  = 'rutina-gym:history';
 const LS_HEALTH   = 'rutina-gym:health';
 const LS_ACTIVE_WORKOUT = 'rutina-gym:active-workout';
+// Rutina que se cerró sola por inactividad y espera que el usuario decida guardarla o borrarla.
+const LS_IDLE_CLOSED = 'rutina-gym:idle-closed-workout';
+const IDLE_PAUSE_MS = 20 * 60 * 1000; // 20 min sin actividad → se pausa el tiempo
+const IDLE_CLOSE_MS = 45 * 60 * 1000; // 45 min sin actividad → se cierra la rutina
 
 function loadSettings(){
   try{
@@ -535,7 +539,10 @@ function saveActiveWorkout(){
     exerciseLog: state.exerciseLog,
     restSecondsTotal: state.restSecondsTotal,
     startedAt: state.startedAt,
+    lastActivityAt: state.lastActivityAt,
+    idlePausedAt: state.idlePausedAt,
   };
+  state._activitySavedAt = Date.now();
   try{ localStorage.setItem(LS_ACTIVE_WORKOUT, JSON.stringify(draft)); }catch(e){}
 }
 function clearActiveWorkout(){
@@ -546,7 +553,19 @@ function restoreActiveWorkout(){
     const raw = localStorage.getItem(LS_ACTIVE_WORKOUT);
     if(!raw) return false;
     const draft = JSON.parse(raw);
-    if(!Array.isArray(draft.routine) || draft.routine.length === 0) return false;
+    if(!applyWorkoutDraft(draft)) return false;
+    state.screen = 'workout';
+    state.tab = 'rutina';
+    state.workoutRecovered = true;
+    startWorkoutClock();
+    // Al volver a abrir la app el tiempo pudo seguir corriendo con la app cerrada o en segundo plano.
+    checkInactivity();
+    return true;
+  }catch(e){ return false; }
+}
+// Carga los datos de un borrador en el estado (sin cambiar de pantalla ni arrancar relojes).
+function applyWorkoutDraft(draft){
+    if(!draft || !Array.isArray(draft.routine) || draft.routine.length === 0) return false;
     state.routine = draft.routine;
     state.equipment = Array.isArray(draft.equipment) ? draft.equipment : state.equipment;
     state.muscleGroups = Array.isArray(draft.muscleGroups) ? draft.muscleGroups : state.muscleGroups;
@@ -556,13 +575,111 @@ function restoreActiveWorkout(){
     state.exerciseLog = Array.isArray(draft.exerciseLog) ? draft.exerciseLog : [];
     state.restSecondsTotal = draft.restSecondsTotal || 0;
     state.startedAt = draft.startedAt || Date.now();
+    // Borradores viejos no traen lastActivityAt: savedAt se escribe en cada acción, sirve igual.
+    state.lastActivityAt = draft.lastActivityAt || Date.parse(draft.savedAt) || Date.now();
+    state.idlePausedAt = draft.idlePausedAt || null;
     state.plan = buildPlan(state.routine, state.workoutStyle);
-    state.screen = 'workout';
-    state.tab = 'rutina';
-    state.workoutRecovered = true;
-    startWorkoutClock();
     return true;
-  }catch(e){ return false; }
+}
+
+/* ---------- Inactividad durante una rutina ----------
+   iOS congela los timers de una PWA en segundo plano o con la pantalla bloqueada, así que no
+   confiamos en un setTimeout de 20/45 min: guardamos la hora de la última actividad real
+   (toques, teclas, scroll, acciones de la rutina) y la comparamos contra el reloj cada segundo
+   y cada vez que la app vuelve a primer plano o se reabre. Volver a la app NO cuenta como
+   actividad por sí solo; si no, abrirla tras 50 min reiniciaría el contador. */
+function loadIdleClosedWorkout(){
+  try{ const raw = localStorage.getItem(LS_IDLE_CLOSED); return raw ? JSON.parse(raw) : null; }
+  catch(e){ return null; }
+}
+function checkInactivity(now){
+  if(state.screen !== 'workout' || !state.lastActivityAt) return false;
+  now = now || Date.now();
+  const idle = now - state.lastActivityAt;
+  if(idle >= IDLE_CLOSE_MS){ closeWorkoutForInactivity(now); return true; }
+  if(idle >= IDLE_PAUSE_MS && !state.idlePausedAt){
+    // La pausa arranca en la última actividad: esos 20 min sin hacer nada no cuentan como entrenamiento.
+    state.idlePausedAt = state.lastActivityAt;
+    clearTimer();
+    state.restSecondsLeft = 0;
+    saveActiveWorkout();
+    return true;
+  }
+  return false;
+}
+// Llamado por los listeners globales (toque, tecla, scroll).
+function markActivity(){
+  if(state.screen !== 'workout') return;
+  if(checkInactivity()){ render(); return; } // primero se evalúa el rato que estuvo inactiva
+  if(state.idlePausedAt) return;             // en pausa solo se reanuda con una acción explícita
+  state.lastActivityAt = Date.now();
+  // persistir con moderación: el scroll dispara muchos eventos
+  if(Date.now() - (state._activitySavedAt || 0) > 30000) saveActiveWorkout();
+}
+// Acciones de la rutina (marcar ejercicio, descanso, reanudar) cuentan como actividad y reanudan.
+function touchWorkoutActivity(){
+  const now = Date.now();
+  if(state.idlePausedAt){
+    if(state.startedAt) state.startedAt += now - state.idlePausedAt; // descuenta el tiempo en pausa
+    state.idlePausedAt = null;
+  }
+  state.lastActivityAt = now;
+}
+function resumeFromIdle(){
+  if(state.screen !== 'workout') return;
+  touchWorkoutActivity();
+  saveActiveWorkout();
+  render();
+}
+function closeWorkoutForInactivity(now){
+  const endAt = state.idlePausedAt || state.lastActivityAt || now;
+  const pending = {
+    closedAt: new Date(now).toISOString(),
+    endAt,
+    routine: state.routine,
+    equipment: state.equipment,
+    muscleGroups: state.muscleGroups,
+    intensityResult: state.intensityResult,
+    workSeconds: state.workSeconds,
+    completedExerciseIds: state.completedExerciseIds,
+    exerciseLog: state.exerciseLog,
+    restSecondsTotal: state.restSecondsTotal,
+    startedAt: state.startedAt,
+    lastActivityAt: state.lastActivityAt,
+  };
+  try{ localStorage.setItem(LS_IDLE_CLOSED, JSON.stringify(pending)); }catch(e){}
+  clearTimer();
+  clearWorkoutClock();
+  clearActiveWorkout();
+  initState();
+  state.tab = 'rutina';
+  state.step = 0;
+  state.completedExerciseIds = [];
+  state.exerciseLog = [];
+  state.restSecondsLeft = 0;
+  state.expandedExerciseId = null;
+  state.confirmEndEarly = false;
+  state.workoutRecovered = false;
+  state.idlePausedAt = null;
+  state.lastActivityAt = null;
+  state.idleClosed = pending;
+}
+// "Guardar": se registra en el historial como terminada en el momento de la última actividad.
+function saveIdleClosedWorkout(){
+  const pending = state.idleClosed || loadIdleClosedWorkout();
+  try{ localStorage.removeItem(LS_IDLE_CLOSED); }catch(e){}
+  state.idleClosed = null;
+  if(!pending || !applyWorkoutDraft(pending) || !state.completedExerciseIds.length){ render(); return; }
+  state.idlePausedAt = null;
+  state.tab = 'rutina';
+  state.screen = 'workout'; // finishWorkout() lleva a la pantalla de resumen
+  finishWorkout({ endAt: pending.endAt });
+}
+function discardIdleClosedWorkout(){
+  try{ localStorage.removeItem(LS_IDLE_CLOSED); }catch(e){}
+  state.idleClosed = null;
+  initState();
+  render();
 }
 // Identificador estable de una sesión, aunque sea vieja y no tenga completedAt.
 function sessionKey(s){
@@ -903,6 +1020,9 @@ let state = {
   cloudRestored: false,     // se exige antes de generar una rutina nueva
   cloudGateStatus: 'idle',  // idle | syncing | error
   confirmSyncUpload: false,
+  lastActivityAt: null,     // última interacción real durante la rutina (para detectar inactividad)
+  idlePausedAt: null,       // si la rutina está pausada por inactividad, desde cuándo
+  idleClosed: null,         // rutina cerrada por inactividad pendiente de guardar o borrar
 };
 
 /* ---------- Nube propia (worker de Cloudflare): inicializar ---------- */
@@ -1089,6 +1209,7 @@ function initState(){
   state.intensityResult = null;
 }
 initState();
+state.idleClosed = loadIdleClosedWorkout();
 restoreActiveWorkout();
 
 /* ---------- Puente con Apple Health vía Apple Shortcuts ---------- */
@@ -1398,9 +1519,17 @@ function clearTimer(){ if(state.timerId){ clearInterval(state.timerId); state.ti
 function clearWorkoutClock(){ if(state.workoutClockId){ clearInterval(state.workoutClockId); state.workoutClockId=null; } }
 function startWorkoutClock(){
   clearWorkoutClock();
-  state.workoutClockId = setInterval(()=>{ if(state.screen === 'workout') render(); }, 1000);
+  state.workoutClockId = setInterval(()=>{
+    if(state.screen !== 'workout') return;
+    checkInactivity();
+    render();
+  }, 1000);
 }
-function workoutElapsed(){ return state.startedAt ? Math.max(0, Math.floor((Date.now()-state.startedAt)/1000)) : 0; }
+function workoutElapsed(){
+  if(!state.startedAt) return 0;
+  const end = state.idlePausedAt || Date.now(); // en pausa por inactividad el reloj se congela
+  return Math.max(0, Math.floor((end-state.startedAt)/1000));
+}
 
 // Beep corto al terminar cada segmento (trabajo o descanso), usando WebAudio para no depender
 // de un archivo de audio (mantiene la app 100% offline).
@@ -1609,6 +1738,8 @@ function startWorkout(){
   state.expandedExerciseId = null;
   state.workoutRecovered = false;
   state.startedAt = Date.now();
+  state.lastActivityAt = Date.now();
+  state.idlePausedAt = null;
   state.exerciseLog = [];
   state.restSecondsTotal = 0;
   clearTimer();
@@ -1629,6 +1760,7 @@ function closeExerciseImages(){
 function toggleExercise(id){
   const ex = state.routine.find(item => item.id === id);
   if(!ex) return;
+  touchWorkoutActivity();
   const index = state.completedExerciseIds.indexOf(id);
   if(index >= 0){
     state.completedExerciseIds.splice(index, 1);
@@ -1646,6 +1778,7 @@ function toggleExercise(id){
 }
 
 function startRest(){
+  touchWorkoutActivity();
   clearTimer();
   state.restSecondsLeft = REST;
   saveActiveWorkout();
@@ -1751,14 +1884,17 @@ function endWorkoutEarly(){
   state.confirmEndEarly = false;
   finishWorkout();
 }
-function finishWorkout(){
+// opts.endAt: hora de cierre real (ej. la última actividad de una rutina cerrada por inactividad).
+function finishWorkout(opts){
   if(state.completedExerciseIds.length === 0) return;
   clearTimer();
   clearWorkoutClock();
-  const today = new Date().toISOString().slice(0,10);
-  const completedAt = new Date().toISOString();
+  const endAt = (opts && opts.endAt) || state.idlePausedAt || Date.now();
+  state.idlePausedAt = null;
+  const today = new Date(endAt).toISOString().slice(0,10);
+  const completedAt = new Date(endAt).toISOString();
   const durationMinutes = state.startedAt
-    ? Math.max(1, Math.round((Date.now()-state.startedAt)/60000))
+    ? Math.max(1, Math.round((endAt-state.startedAt)/60000))
     : Math.round(state.plan.length*(state.workSeconds+REST)/60);
 
   // ejercicios REALMENTE trabajados (importante si se terminó antes de tiempo: no asumir toda la rutina)
@@ -1824,6 +1960,8 @@ function newRoutine(){
   state.intensityResult = null;
   state.expandedExerciseId = null;
   state.workoutRecovered = false;
+  state.idlePausedAt = null;
+  state.lastActivityAt = null;
   // el historial cambió (se acaba de guardar/subir una sesión) — refresca la recomendación de la nube
   state.cloudRecommendation = null;
   state.cloudRecStatus = 'idle';
@@ -1974,6 +2112,7 @@ function renderCheckin(){
   `).join('');
 
   return `
+    ${renderIdleClosedNotice()}
     <header>
       <div class="eyebrow">Paso 1 de 3</div>
       <h1>¿Cómo te sientes hoy?</h1>
@@ -2194,6 +2333,39 @@ function renderPauseOverlay(){
   `;
 }
 
+function renderIdlePauseBanner(){
+  if(!state.idlePausedAt) return '';
+  const minsLeft = Math.max(1, Math.ceil((state.lastActivityAt + IDLE_CLOSE_MS - Date.now())/60000));
+  return `
+    <div class="card" style="border-color:var(--accent);text-align:center;">
+      <div class="eyebrow" style="margin-bottom:6px;">⏸ Pausada por inactividad</div>
+      <p style="color:var(--chalk-dim);font-size:13px;margin:0 0 14px;">Llevas más de 20 minutos sin actividad, así que detuvimos el tiempo. Si no vuelves, la rutina se cierra en ${minsLeft} min.</p>
+      <button class="btn-primary btn-block" onclick="resumeFromIdle()">▶ Reanudar</button>
+    </div>`;
+}
+
+function renderIdleClosedNotice(){
+  const p = state.idleClosed;
+  if(!p) return '';
+  const done = (p.completedExerciseIds || []).length;
+  const end = new Date(p.endAt || p.closedAt);
+  const when = end.toLocaleString('es', { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+  const mins = p.startedAt && p.endAt ? Math.max(1, Math.round((p.endAt - p.startedAt)/60000)) : null;
+  const detail = done
+    ? `Llevabas ${done} de ${(p.routine||[]).length} ejercicios${mins ? ` en ${mins} min` : ''}, con la última actividad el ${when}. ¿Quieres guardarla en tu historial o borrarla?`
+    : `No alcanzaste a marcar ningún ejercicio (última actividad: ${when}), así que no hay nada que guardar.`;
+  return `
+    <div class="card" style="border-color:var(--accent);">
+      <div class="eyebrow" style="margin-bottom:6px;">⏹ Tu última rutina se cerró por inactividad</div>
+      <p style="color:var(--chalk-dim);font-size:13px;margin:0 0 14px;">Pasaron 45 minutos sin actividad. ${detail}</p>
+      ${done ? `
+      <div style="display:flex;gap:8px;">
+        <button class="btn-primary" style="flex:1;" onclick="saveIdleClosedWorkout()">Guardar</button>
+        <button class="btn-ghost" style="flex:1;color:var(--bad);border-color:var(--bad);" onclick="discardIdleClosedWorkout()">Borrar</button>
+      </div>` : `<button class="btn-ghost btn-block" onclick="discardIdleClosedWorkout()">Entendido</button>`}
+    </div>`;
+}
+
 function renderWorkout(){
   const completed = state.completedExerciseIds.length;
   const allDone = completed === state.routine.length;
@@ -2228,6 +2400,7 @@ function renderWorkout(){
       <div class="sub">${completed} de ${state.routine.length} ejercicios completados</div>
       <div class="sub" style="margin-top:5px;color:var(--accent);font-weight:700;">⏱ Tiempo total: ${fmt(workoutElapsed())}</div>
     </header>
+    ${renderIdlePauseBanner()}
     ${state.workoutRecovered ? `<div class="card" style="border-color:var(--good);padding:11px 13px;"><p style="margin:0;font-size:12.5px;color:var(--chalk-dim);">✓ Recuperamos tu rutina en curso desde este teléfono.</p></div>` : ''}
     <div class="checklist-progress"><span style="width:${Math.round((completed/state.routine.length)*100)}%"></span></div>
     <div class="checklist">${items}</div>
@@ -2585,7 +2758,19 @@ pullHealthFromCloud();
 // en cuanto el usuario vuelve a ella.
 if(typeof document !== 'undefined' && document.addEventListener){
   document.addEventListener('visibilitychange', ()=>{
-    if(document.visibilityState === 'visible') pullHealthFromCloud();
+    if(document.visibilityState !== 'visible') return;
+    pullHealthFromCloud();
+    // Al volver a primer plano se evalúa el tiempo que la app estuvo dormida (no cuenta como actividad).
+    if(state.screen === 'workout'){ checkInactivity(); render(); }
+  });
+  // Señales de actividad real: tocar, teclear o hacer scroll. Fase de captura para evaluar la
+  // inactividad acumulada antes de que el click llegue a su botón.
+  ['pointerdown','touchstart','keydown','wheel','scroll'].forEach(type=>{
+    document.addEventListener(type, markActivity, { capture:true, passive:true });
+  });
+  // Safari puede restaurar la página desde la caché (bfcache) sin recargar el JS.
+  window.addEventListener('pageshow', ()=>{
+    if(state.screen === 'workout'){ checkInactivity(); render(); }
   });
 }
 
