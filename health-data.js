@@ -10,7 +10,7 @@
   }
   function stage(value){
     const key = String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
-    if(['1','3','4','5','asleep','asleepunspecified','asleepcore','asleepdeep','asleeprem','core','deep','rem','dormido','dormida','dormidos','esencial','ligero','profundo','suenoligero','suenoesencial','suenoprofundo','suenorem','dormidoesencial','dormidoprofundo','dormidorem','dormidosinespecificar'].includes(key)) return 'asleep';
+    if(['1','3','4','5','asleep','asleepunspecified','asleepcore','asleepdeep','asleeprem','core','deep','rem','dormido','dormida','dormidos','esencial','ligero','profundo','suenoligero','suenoesencial','suenoprofundo','suenorem','dormidoesencial','dormidoprofundo','dormidorem','dormidosinespecificar','unspecified','sinespecificar'].includes(key)) return 'asleep';
     if(['2','awake','despierto','despierta','vigilia'].includes(key)) return 'awake';
     if(['0','inbed','encama'].includes(key)) return 'inBed';
     return null;
