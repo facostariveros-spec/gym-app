@@ -111,6 +111,13 @@ const CloudSync = {
     return await res.json();
   },
 
+  // Lecturas de Salud de los últimos `days` días (crudas; la app las pasa por GymHealth.parse).
+  async healthHistory(days){
+    const res = await CloudSync._check(await CloudSync._fetch(`/api/health/history?days=${days||120}`, { method: 'GET' }));
+    const data = await res.json();
+    return (data && data.readings) || [];
+  },
+
   // Guarda en el servidor lo que devolvió el atajo de Salud (mismo JSON, sin procesar).
   async uploadHealth(raw){
     const res = await CloudSync._check(await CloudSync._fetch('/api/health', {

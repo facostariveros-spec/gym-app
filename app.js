@@ -621,6 +621,8 @@ function workoutDraftData(){
     equipment: state.equipment,
     muscleGroups: state.muscleGroups,
     intensityResult: state.intensityResult,
+    feeling: state.feeling,
+    painZones: state.painZones,
     workSeconds: state.workSeconds,
     completedExerciseIds: state.completedExerciseIds,
     exerciseLog: state.exerciseLog,
@@ -656,6 +658,8 @@ function applyWorkoutDraft(draft){
     state.equipment = Array.isArray(draft.equipment) ? draft.equipment : state.equipment;
     state.muscleGroups = Array.isArray(draft.muscleGroups) ? draft.muscleGroups : state.muscleGroups;
     state.intensityResult = draft.intensityResult || null;
+    if(draft.feeling) state.feeling = draft.feeling;
+    if(Array.isArray(draft.painZones)) state.painZones = draft.painZones;
     state.workSeconds = draft.workSeconds || WORK;
     state.completedExerciseIds = Array.isArray(draft.completedExerciseIds) ? draft.completedExerciseIds : [];
     state.exerciseLog = Array.isArray(draft.exerciseLog) ? draft.exerciseLog : [];
@@ -727,6 +731,8 @@ function closeWorkoutForInactivity(now){
     equipment: state.equipment,
     muscleGroups: state.muscleGroups,
     intensityResult: state.intensityResult,
+    feeling: state.feeling,
+    painZones: state.painZones,
     workSeconds: state.workSeconds,
     completedExerciseIds: state.completedExerciseIds,
     exerciseLog: state.exerciseLog,
@@ -1091,7 +1097,7 @@ let state = {
   confirmDeleteKey: null,   // sessionKey() de la sesión de historial pendiente de confirmar borrado
   confirmEndEarly: false,   // true mientras se muestra el aviso de "¿terminar antes de tiempo?"
   dashboardStatus: 'idle',  // idle | loading | ready
-  dashboardWindow: '7',     // '7' | '30' — ventana del gráfico de barras
+  dashboardWindow: '30',    // '7' | '30' | '90' — ventana de análisis del dashboard
   dashboard: null,          // { source, updatedAt, stats, windowCounts, daysSince, neglected }
   lastSession: null,
   healthLogStatus: 'idle',  // idle | ok
@@ -1241,12 +1247,37 @@ function useRecommendation(){
   render();
 }
 
-function buildDashboard(history, source){
+// Lecturas de Salud que no son del worker: la última que tiene el teléfono (sirve sin nube).
+function localHealthReadings(){
+  // Se lee crudo: loadHealth() borra el sueño pasadas 24 h, pero para el historial sigue valiendo.
+  let h = null;
+  try{ h = JSON.parse(localStorage.getItem(LS_HEALTH) || 'null'); }catch(e){}
+  if(!h || !h.syncedAt) return [];
+  if(h.sleepMethod !== 'intervals-v2') h = { ...h, sleepHours: null };
+  // Ya viene calculada: la volvemos a pasar como lectura "parseada" con el mismo formato.
+  return [{ receivedAt: h.syncedAt, data: { __parsed: true, sleepHours: h.sleepHours, restingHR: h.restingHR } }];
+}
+function parseHealthReading(data, t){
+  if(data && data.__parsed) return { sleepHours: data.sleepHours ?? null, restingHR: data.restingHR ?? null };
+  return GymHealth.parse(data, t);
+}
+function exerciseNameById(id){ const e = EXERCISES.find(x=>x.id===id); return e ? e.name : null; }
+function exerciseGroupById(id){ const e = EXERCISES.find(x=>x.id===id); return e ? e.group : null; }
+function buildDashboard(history, source, readings){
+  const all = (readings||[]).concat(localHealthReadings());
+  const byWindow = {};
+  ['7','30','90'].forEach(w=>{
+    byWindow[w] = GymDashboard.analyze(history, {
+      days: Number(w), readings: all, parse: parseHealthReading,
+      nameOf: exerciseNameById, groupOf: exerciseGroupById, groupIds: MUSCLE_GROUPS.map(m=>m.id),
+    });
+  });
   return {
     source,
     updatedAt: new Date().toISOString(),
+    healthReadings: (readings||[]).length,
     stats: computeHistoryStats(history),
-    windowCounts: { '7': computeGroupWindowCounts(history, 7), '30': computeGroupWindowCounts(history, 30) },
+    byWindow,
     daysSince: Object.fromEntries(MUSCLE_GROUPS.map(m=>{
       const h = hoursSinceGroupTrained(m.id, history);
       return [m.id, h == null ? null : Math.floor(h/24)];
@@ -1257,28 +1288,30 @@ function buildDashboard(history, source){
 function fetchDashboardData(){
   if(state.dashboardStatus === 'loading' || state.dashboardStatus === 'ready') return; // ya en curso o ya lista
   state.dashboardStatus = 'loading';
+  const localOnly = ()=>{
+    state.dashboard = buildDashboard(loadHistory(), 'local', []);
+    state.dashboardStatus = 'ready';
+    render();
+  };
   if(typeof CloudSync !== 'undefined' && CloudSync.connected){
     CloudSync.connect(async ()=>{
       try{
-        const data = await CloudSync.download();
+        const [data, readings] = await Promise.all([
+          CloudSync.download(),
+          CloudSync.healthHistory(365).catch(e=>{ console.error('Sin historial de Salud para el dashboard', e); return []; }),
+        ]);
         const cloudHist = (data && data.history) || [];
         const merged = mergeHistories(loadHistory(), cloudHist);
-        state.dashboard = buildDashboard(merged, 'local+cloud');
+        state.dashboard = buildDashboard(merged, 'local+cloud', readings);
+        state.dashboardStatus = 'ready';
+        render();
       }catch(e){
         console.error('No se pudo traer historial de la nube para el dashboard', e);
-        state.dashboard = buildDashboard(loadHistory(), 'local');
+        localOnly();
       }
-      state.dashboardStatus = 'ready';
-      render();
-    }, ()=>{
-      state.dashboard = buildDashboard(loadHistory(), 'local');
-      state.dashboardStatus = 'ready';
-      render();
-    });
+    }, localOnly);
   } else {
-    state.dashboard = buildDashboard(loadHistory(), 'local');
-    state.dashboardStatus = 'ready';
-    render();
+    localOnly();
   }
 }
 function setDashboardWindow(w){
@@ -2009,6 +2042,20 @@ function endWithoutExercises(){
   state.screen = 'done';
   render();
 }
+// Cómo llegaste a entrenar: sueño y FC en reposo (si la lectura de Salud sigue vigente),
+// cómo te sentías y el nivel de intensidad. El dashboard lo cruza con volumen y dificultad.
+function sessionCheckin(){
+  const h = (typeof GymHealth !== 'undefined' && state.health) ? GymHealth.stored(state.health) : null;
+  const out = {
+    feeling: state.feeling || null,
+    level: (state.intensityResult && state.intensityResult.level) || null,
+    sleepHours: h && typeof h.sleepHours === 'number' ? h.sleepHours : null,
+    restingHR: h && typeof h.restingHR === 'number' ? h.restingHR : null,
+  };
+  const pain = (state.painZones||[]).filter(z => z !== 'ninguno');
+  if(pain.length) out.painZones = pain;
+  return out;
+}
 // Sesión sin ejercicios de fuerza: 0 min y 0 kcal propios; el cardio va aparte en session.cardio.
 function cardioOnlySession(endAt, cardio){
   const s = {
@@ -2021,6 +2068,7 @@ function cardioOnlySession(endAt, cardio){
     durationMinutes: 0, esCardio: true, calories: 0,
     exerciseWeights: {}, exerciseSetsCompleted: {}, exercisePlannedSets: {},
     cardioOnly: true,
+    checkin: sessionCheckin(),
   };
   if(cardio) s.cardio = cardio;
   return s;
@@ -2078,6 +2126,7 @@ function finishWorkout(opts){
     exerciseWeights,
     exerciseSetsCompleted,
     exercisePlannedSets,
+    checkin: sessionCheckin(),
   };
   // Cardio hecho al principio: viaja con la sesión. Su tiempo y kcal NO se suman a los de fuerza.
   if(state.cardioRecord) session.cardio = state.cardioRecord;
@@ -2964,6 +3013,136 @@ function renderDone(){
 
 const DASHBOARD_STALE_DAYS = 6; // días sin trabajar un grupo para marcarlo en alerta
 
+function formatVolume(kg){
+  const unit = getWeightUnit();
+  const v = unit === 'lb' ? kgToLb(kg) : kg;
+  return `${Math.round(v).toLocaleString('es')} ${unit}`;
+}
+function formatVolumeShort(kg){
+  const unit = getWeightUnit();
+  const v = unit === 'lb' ? kgToLb(kg) : kg;
+  return v >= 10000 ? `${(v/1000).toFixed(0)}k` : v >= 1000 ? `${(v/1000).toFixed(1).replace('.0','')}k` : `${Math.round(v)}`;
+}
+function shortDate(iso){
+  const d = new Date(typeof iso === 'number' ? iso : iso + (String(iso).length === 10 ? 'T12:00:00' : ''));
+  return d.toLocaleDateString('es', { day:'numeric', month:'short' }).replace('.', '');
+}
+// Toque en una barra/punto: muestra su detalle en la línea de la tarjeta (en iOS no hay hover).
+function dashTip(el){
+  const box = document.getElementById(el.getAttribute('data-target'));
+  if(box) box.textContent = el.getAttribute('data-tip');
+  el.parentNode.querySelectorAll('.dash-mark').forEach(m=>m.classList.toggle('sel', m === el));
+}
+function dashCard(title, body, sub){
+  return `<div class="card dash-card">
+    <div class="eyebrow" style="margin-bottom:${sub?'2':'10'}px;">${title}</div>
+    ${sub ? `<div class="dash-sub">${sub}</div>` : ''}
+    ${body}
+  </div>`;
+}
+function weeklyChart(weeks){
+  const W = 320, H = 120, padB = 18, gap = 4;
+  const max = Math.max(1, ...weeks.map(w=>w.volume));
+  const bw = (W - gap*(weeks.length-1)) / weeks.length;
+  const bars = weeks.map((w,i)=>{
+    const h = w.volume ? Math.max(3, Math.round((w.volume/max)*(H-padB-14))) : 0;
+    const x = i*(bw+gap), y = H - padB - h;
+    const tip = `Semana del ${shortDate(w.start)}: ${w.sessions} ${w.sessions===1?'sesión':'sesiones'} · ${w.sets} series · ${formatVolume(w.volume)}`;
+    const isLast = i === weeks.length-1;
+    return `<g class="dash-mark${isLast?' sel':''}" data-target="tip-weekly" data-tip="${tip}" onclick="dashTip(this)">
+      <rect x="${x}" y="0" width="${bw}" height="${H-padB}" fill="transparent"/>
+      ${h ? `<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${h}" rx="3"/>` : `<rect class="bar-empty" x="${x}" y="${H-padB-2}" width="${bw}" height="2" rx="1"/>`}
+      ${(i % 3 === 2 || isLast) ? `<text x="${x+bw/2}" y="${H-4}" text-anchor="middle" class="axis">${shortDate(w.start)}</text>` : ''}
+    </g>`;
+  }).join('');
+  const last = weeks[weeks.length-1];
+  return `<svg viewBox="0 0 ${W} ${H}" class="dash-svg" role="img" aria-label="Volumen por semana, últimas 12 semanas">
+      <line x1="0" x2="${W}" y1="${H-padB}" y2="${H-padB}" class="baseline"/>${bars}</svg>
+    <div class="dash-tip" id="tip-weekly">Esta semana: ${last.sessions} ${last.sessions===1?'sesión':'sesiones'} · ${last.sets} series · ${formatVolume(last.volume)}</div>`;
+}
+function sparkline(points){
+  if(points.length < 2) return '';
+  const W = 64, H = 22;
+  const ts = points.map(p=>p.t), ks = points.map(p=>p.kg);
+  const t0 = Math.min(...ts), t1 = Math.max(...ts), k0 = Math.min(...ks), k1 = Math.max(...ks);
+  const xy = points.map(p=>[ t1===t0 ? W/2 : 2 + (p.t-t0)/(t1-t0)*(W-4), k1===k0 ? H/2 : H-3 - (p.kg-k0)/(k1-k0)*(H-6) ]);
+  const last = xy[xy.length-1];
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="spark" aria-hidden="true">
+    <polyline points="${xy.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}"/>
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.5"/></svg>`;
+}
+function bucketRows(buckets, maxVol){
+  return buckets.map(b=>{
+    if(!b.n) return `<div class="bucket"><div class="bucket-head"><span>${b.label}</span><span class="dim">sin sesiones</span></div></div>`;
+    const pct = Math.round((b.avgVolume / maxVol) * 100);
+    return `<div class="bucket">
+      <div class="bucket-head"><span>${b.label}</span><span class="dim">${b.n} ${b.n===1?'sesión':'sesiones'}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <div class="bucket-meta">${formatVolume(b.avgVolume)} de media · ${b.avgSets} series${b.avgMinutes!=null?` · ${b.avgMinutes} min`:''}${b.hardShare!=null?` · ${b.hardShare}% “muy duro”`:''}</div>
+    </div>`;
+  }).join('');
+}
+function healthCard(a, d){
+  const h = a.health;
+  const total = a.totals.sessions;
+  const intro = `<p class="dash-note">${h.coverage} de ${total} sesiones de este periodo tienen sueño o FC de ese día.
+    ${h.coverage < 6 ? 'Se irá llenando: desde ahora cada sesión guarda cómo llegaste.' : ''}</p>`;
+  if(!h.coverage){
+    return dashCard('Sueño y FC vs. entrenamiento', intro + `<p class="dash-note">Sincroniza Salud antes de entrenar (botón del check-in) para empezar a ver esta comparación.</p>`);
+  }
+  const all = h.sleep.concat(h.hr.buckets).filter(b=>b.n);
+  const maxVol = Math.max(1, ...all.map(b=>b.avgVolume||0));
+  const sleepBlock = h.sleep.some(b=>b.n) ? `<div class="dash-subhead">😴 Según horas de sueño</div>${bucketRows(h.sleep, maxVol)}` : '';
+  const hrBlock = h.hr.median != null ? `<div class="dash-subhead">❤️ Según FC en reposo <span class="dim">(tu media: ${Math.round(h.hr.median)} lpm)</span></div>${bucketRows(h.hr.buckets, maxVol)}` : '';
+  const recent = h.recent.map(r=>`<div class="hrow">
+      <span class="hdate">${shortDate(r.t)}</span>
+      <span>${r.sleepHours!=null ? `😴 ${r.sleepHours.toFixed(1)}h` : '<span class="dim">😴 —</span>'}</span>
+      <span>${r.restingHR!=null ? `❤️ ${Math.round(r.restingHR)}` : '<span class="dim">❤️ —</span>'}</span>
+      <span class="hvol">${r.sets} series · ${formatVolumeShort(r.volume)} ${getWeightUnit()}</span>
+    </div>`).join('');
+  return dashCard('Sueño y FC vs. entrenamiento', intro + sleepBlock + hrBlock +
+    `<div class="dash-subhead">Últimas sesiones con datos</div>${recent}`);
+}
+function habitsCard(a){
+  const hb = a.habits;
+  const fb = hb.feedback, n = hb.feedbackRated;
+  const seg = (k, cls, label)=> fb[k] ? `<div class="fb-seg ${cls}" style="flex:${fb[k]}" title="${label}: ${fb[k]}"></div>` : '';
+  const fbBar = n ? `<div class="fb-bar">${seg('facil','fb-easy','Fácil')}${seg('normal','fb-ok','Bien')}${seg('duro','fb-hard','Muy duro')}</div>
+      <div class="fb-legend"><span><i class="fb-easy"></i>Fácil ${fb.facil}</span><span><i class="fb-ok"></i>Bien ${fb.normal}</span><span><i class="fb-hard"></i>Muy duro ${fb.duro}</span></div>
+      <p class="dash-note">${fb.facil ? `Marcar “Fácil” al completar todas las series sube el peso la próxima vez.` : `Nunca marcaste “Fácil”: si un ejercicio te sobra, márcalo y la app sube el peso.`}</p>`
+    : `<p class="dash-note">Aún no calificas ejercicios en este periodo. Al terminar, marca Fácil / Bien / Muy duro: eso ajusta el peso de la próxima vez.</p>`;
+  const tiles = `<div class="mini-grid">
+    <div class="mini"><div class="num">${hb.setsCompletion!=null?hb.setsCompletion+'%':'—'}</div><div class="lbl">Series hechas vs. planeadas</div></div>
+    <div class="mini"><div class="num">${hb.finishedEarly}/${hb.strengthSessions}</div><div class="lbl">Rutinas terminadas antes</div></div>
+    <div class="mini"><div class="num">${hb.trainedDays}</div><div class="lbl">Días entrenados</div></div>
+    <div class="mini"><div class="num">${hb.kcalAvg!=null?hb.kcalAvg:'—'}</div><div class="lbl">kcal por sesión</div></div>
+    <div class="mini"><div class="num">${hb.cardioSessions}</div><div class="lbl">Sesiones con cardio</div></div>
+    <div class="mini"><div class="num">${hb.cardioMinutes!=null?hb.cardioMinutes:'—'}</div><div class="lbl">Min de cardio</div></div>
+  </div>`;
+  return dashCard('Constancia y esfuerzo', tiles + `<div class="dash-subhead">Cómo calificas los ejercicios</div>` + fbBar);
+}
+function exercisesCard(a){
+  if(!a.topExercises.length) return dashCard('Lo más trabajado', `<p class="dash-note">Sin ejercicios en este periodo.</p>`);
+  const rows = a.topExercises.map(e=>{
+    let weight = '<span class="dim">sin peso</span>', delta = '';
+    if(e.lastKg != null){
+      weight = formatWeight(e.lastKg);
+      const diff = e.lastKg - e.firstKg;
+      if(e.weights.length > 1){
+        delta = Math.abs(diff) < 0.5 ? `<span class="delta flat">= desde ${shortDate(e.weights[0].t)}</span>`
+          : `<span class="delta ${diff>0?'up':'down'}">${diff>0?'▲':'▼'} ${formatWeight(Math.abs(diff))}</span>`;
+      }
+    }
+    const max = e.maxKg != null && e.maxKg - e.lastKg >= 0.5 ? ` · máx ${formatWeight(e.maxKg)}` : '';
+    return `<div class="exrow">
+      <div class="exmain"><div class="exname">${e.name}</div>
+        <div class="exmeta">${e.sessions} ${e.sessions===1?'sesión':'sesiones'} · ${e.sets} series${max}</div></div>
+      ${sparkline(e.weights)}
+      <div class="exw"><div>${weight}</div>${delta}</div>
+    </div>`;
+  }).join('');
+  return dashCard('Lo más trabajado y con qué peso', rows, 'Ordenado por series en el periodo. La línea es el peso en todo tu historial.');
+}
 function renderDashboard(){
   if(state.dashboardStatus !== 'ready' || !state.dashboard){
     return `
@@ -2972,36 +3151,39 @@ function renderDashboard(){
     `;
   }
   const d = state.dashboard;
+  const w = state.dashboardWindow in d.byWindow ? state.dashboardWindow : '30';
+  const a = d.byWindow[w];
   const sourceLabel = d.source === 'local+cloud' ? 'Local + nube' : 'Solo este teléfono';
 
+  const toggle = `<div class="style-toggle dash-toggle">
+      ${['7','30','90'].map(x=>`<button class="style-opt ${w===x?'active':''}" onclick="setDashboardWindow('${x}')">${x} días</button>`).join('')}
+    </div>`;
   const statsCard = `
     <div class="stat-row">
-      <div class="stat"><div class="num">${d.stats.totalSessions}</div><div class="lbl">Total</div></div>
-      <div class="stat"><div class="num">${d.stats.thisWeek}</div><div class="lbl">Esta semana</div></div>
+      <div class="stat"><div class="num">${a.totals.sessions}</div><div class="lbl">Sesiones</div></div>
+      <div class="stat"><div class="num">${a.totals.sets}</div><div class="lbl">Series</div></div>
+      <div class="stat"><div class="num">${formatVolumeShort(a.totals.volume)}</div><div class="lbl">Volumen ${getWeightUnit()}</div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><div class="num">${a.totals.avgMinutes ?? '—'}</div><div class="lbl">Min / sesión</div></div>
+      <div class="stat"><div class="num">${d.stats.thisWeek}</div><div class="lbl">Últimos 7 días</div></div>
       <div class="stat"><div class="num">${d.stats.streak}</div><div class="lbl">Racha (días)</div></div>
     </div>`;
 
-  const counts = d.windowCounts[state.dashboardWindow];
-  const maxCount = Math.max(1, ...MUSCLE_GROUPS.map(m=>counts[m.id]||0));
+  const weeklyCard = dashCard('Volumen por semana', weeklyChart(a.weekly), 'Peso × series de las últimas 12 semanas. Toca una barra.');
+
+  const gs = a.groupSets;
+  const maxSets = Math.max(1, ...MUSCLE_GROUPS.map(m=>gs[m.id]||0));
   const barsHtml = MUSCLE_GROUPS.map(m=>{
-    const c = counts[m.id] || 0;
-    const pct = Math.round((c / maxCount) * 100);
+    const c = gs[m.id] || 0;
     return `
       <div class="bar-row">
         <span class="bar-label">${m.icon} ${m.label}</span>
-        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((c/maxSets)*100)}%"></div></div>
         <span class="bar-count">${c}</span>
       </div>`;
   }).join('');
-  const volumeCard = `
-    <div class="card">
-      <div class="eyebrow" style="margin-bottom:8px;">Volumen por grupo</div>
-      <div class="style-toggle" style="margin-bottom:12px;">
-        <button class="style-opt ${state.dashboardWindow==='7'?'active':''}" onclick="setDashboardWindow('7')">7 días</button>
-        <button class="style-opt ${state.dashboardWindow==='30'?'active':''}" onclick="setDashboardWindow('30')">30 días</button>
-      </div>
-      ${barsHtml}
-    </div>`;
+  const groupCard = dashCard('Series por grupo muscular', barsHtml);
 
   const daysSinceItems = MUSCLE_GROUPS.map(m=>{
     const days = d.daysSince[m.id];
@@ -3025,7 +3207,7 @@ function renderDashboard(){
         <p style="font-size:17px;font-weight:800;margin:0 0 4px;">${d.neglected.labels.join(' y ')}</p>
         <p style="font-size:12.5px;color:var(--chalk-dim);margin:0;">${d.neglected.detail}</p>
       </div>`
-    : `<div class="card"><p style="color:var(--chalk-dim);font-size:13px;margin:0;">Aún no hay suficiente historial para esta sección (necesitas al menos 4 sesiones guardadas).</p></div>`;
+    : '';
 
   return `
     <header>
@@ -3033,8 +3215,13 @@ function renderDashboard(){
       <h1>Dashboard</h1>
       <div class="sub">${sourceLabel} · actualizado ${timeAgo(d.updatedAt)}</div>
     </header>
+    ${toggle}
     ${statsCard}
-    ${volumeCard}
+    ${weeklyCard}
+    ${healthCard(a, d)}
+    ${exercisesCard(a)}
+    ${habitsCard(a)}
+    ${groupCard}
     ${daysSinceCard}
     ${neglectedCard}
   `;
