@@ -26,7 +26,7 @@ function appWithDraft(idleMin, completed = ['squat']){
     history:{replaceState(){}},navigator:{},window:{addEventListener(){}},
     document:{getElementById:()=>root},cloudLog(){},
     localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
-  for(const file of ['health-data.js','app.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
+  for(const file of ['health-data.js','cardio.js','app.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
   const state = vm.runInContext('state', context);
   return {context, storage, root, state, now};
 }

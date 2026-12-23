@@ -38,6 +38,15 @@ En el bloque **Registrar entrenamiento / Log Workout** de ese atajo, configura *
 
 El ajuste por frecuencia cardíaca es opcional y solo modifica la estimación dentro de un rango razonable; si no hay muestras válidas, el atajo conserva `activeEnergyKcal`. Para evitar duplicados al reintentar, corrige primero el atajo y luego registra solo una vez la sesión pendiente.
 
+### Cardio aparte (diciembre 2026)
+
+Las condiciones «Si … es» de **texto** generadas en la Mac llegan vacías al iPhone (iOS 26 descarta el valor). Por eso los atajos de cardio comparan **números**, con el mismo formato que las condiciones numéricas que ya funcionaban.
+
+En el check-in se elige si hay cardio **al principio** o **al final**, el tipo (carrera en interior o al aire libre, elíptica, bicicleta estática o al aire libre, natación) y si se hace **con Apple Watch** o **sin reloj**. El cardio queda en la sesión (`session.cardio`) y viaja al respaldo del worker; nunca se suma a `durationMinutes` ni a `calories` de la rutina.
+
+- **Con Apple Watch:** el reloj ya lo guarda en Salud, así que la app no lo reenvía. El botón abre **Rutina Gym - Iniciar Cardio** (`Iniciar-Cardio.plist`) con un número de entrada (1 carrera interior, 2 carrera exterior, 3 elíptica, 4 bici estática, 5 bici exterior, 6 natación); cada rama usa la acción `workout.start` con objetivo libre. El tipo se guarda como `workoutName: {Identifier: <HKWorkoutActivityType>, IsIndoor, Metadata}` (carrera 37, bici 13, elíptica 16, natación 46 en aguas abiertas, copiado del iPhone). «Terminar en el reloj» abre **Rutina Gym - Terminar Cardio** (`Terminar-Cardio.plist`, acción `workout.end`).
+- **Sin reloj:** se escriben los minutos; las kcal se calculan con MET × 3,5 × peso / 200 × minutos (MET en `cardio.js`). Al registrar en Salud, la app añade `cardioActivityCode` (1 `Running`, 2 `Elliptical`, 3 `Cycling`, 4 `Swimming`; `cardioActivityType` solo como referencia), `cardioMinutes` y `cardioKcal`, y **Registrar-Entrenamiento.plist** registra un segundo entrenamiento de ese tipo, que empieza `cardioMinutes` antes de ahora. Si esas claves no vienen, el atajo se comporta como antes.
+
 ## Verificación
 
 Ejecutar desde la raíz del proyecto:
