@@ -1,10 +1,12 @@
-const CACHE_NAME = 'rutina-gym-v5-cloud';
+const CACHE_NAME = 'rutina-gym-v9-dashboard';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
   './health-data.js',
+  './cardio.js',
+  './dashboard-data.js',
   './cloud-sync.js',
   './manifest.json',
   './icons/icon-192.png',

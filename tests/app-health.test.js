@@ -11,7 +11,7 @@ function app(payload){
     history:{replaceState(){}},navigator:{},window:{addEventListener(){}},
     document:{getElementById:()=>root},cloudLog(){},
     localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
-  for(const file of ['health-data.js','app.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
+  for(const file of ['health-data.js','cardio.js','app.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
   return {context,storage,root};
 }
 test('callback calcula, guarda y muestra el sueño; permite volver a sincronizar',()=>{
@@ -117,7 +117,7 @@ function appWithCloud(latest){
     CloudSync:{connected:true,lastSync:null,init(cb){cb&&cb();},_token:()=>'tok',
       uploadHealth:async d=>{uploads.push(d);return {ok:true};},latestHealth:async()=>latest},
     localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
-  for(const file of ['health-data.js','app.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
+  for(const file of ['health-data.js','cardio.js','app.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
   return {context,storage,root,uploads};
 }
 test('con la nube conectada, el atajo recibe endpoint y token, y el callback se respalda en el servidor',()=>{

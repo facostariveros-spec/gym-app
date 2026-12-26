@@ -51,11 +51,11 @@ const PAIN_ZONES = [
 // Ejercicios que se excluyen de la rutina si hay dolor marcado en esa zona
 // (criterio biomecánico general, no una recomendación clínica).
 const PAIN_EXERCISE_EXCLUSIONS = {
-  rodillas:      ['ball_wall_squat','ball_leg_curl','squat_barbell','lunge_db','bw_squat','bw_lunge','goblet_squat','burpee','front_squat_barbell','barbell_hip_thrust','barbell_deadlift','bulgarian_split_squat_db','step_up_db','calf_raise_db','sumo_squat_db','cable_pull_through','cable_kickback','leg_press_machine','calf_raise_machine','hip_abduction_machine','hip_adduction_machine','kb_deadlift','kb_reverse_lunge','band_squat','band_lateral_walk','reverse_lunge_bw','wall_sit','calf_raise_bw','single_leg_glute_bridge','jumping_jacks','high_knees'],
-  espalda_baja:  ['ball_leg_curl','ball_glute_bridge','ball_crunch','ball_plank','ball_dead_bug','rdl_barbell','rdl_db','row_barbell','kb_swing','burpee','superman','barbell_hip_thrust','barbell_deadlift','db_chest_supported_row','cable_pull_through','cable_woodchop','kb_deadlift','kb_row','band_row','band_pull_apart'],
-  hombros:       ['ball_plank','ohp_barbell','shoulder_press_db','pull_up','lat_pulldown','db_lateral_raise','db_rear_delt_fly','db_arnold_press','cable_reverse_fly','cable_lateral_raise','kb_press','band_shoulder_press','band_lateral_raise','chin_up','scapular_pull','pike_pushup'],
-  muñecas:       ['pushup','plank','mountain_climber','burpee','bench_press_db','barbell_bench_press','db_floor_press','db_fly','kb_floor_press','diamond_pushup','bench_tricep_dip','side_plank','hanging_knee_raise'],
-  cuello:        ['ball_crunch','ohp_barbell','pull_up','shoulder_press_db','db_arnold_press','kb_press','band_shoulder_press','chin_up','scapular_pull','pike_pushup'],
+  rodillas:      ['ball_wall_squat','ball_leg_curl','squat_barbell','lunge_db','bw_squat','bw_lunge','goblet_squat','burpee','front_squat_barbell','barbell_hip_thrust','barbell_deadlift','bulgarian_split_squat_db','step_up_db','calf_raise_db','sumo_squat_db','cable_pull_through','cable_kickback','leg_press_machine','calf_raise_machine','hip_abduction_machine','hip_adduction_machine','kb_deadlift','kb_reverse_lunge','band_squat','band_lateral_walk','reverse_lunge_bw','wall_sit','calf_raise_bw','single_leg_glute_bridge','jumping_jacks','high_knees','db_push_press','db_front_squat','db_split_squat','side_lunge','jump_squat'],
+  espalda_baja:  ['ball_leg_curl','ball_glute_bridge','ball_crunch','ball_plank','ball_dead_bug','rdl_barbell','rdl_db','row_barbell','kb_swing','burpee','superman','barbell_hip_thrust','barbell_deadlift','db_chest_supported_row','cable_pull_through','cable_woodchop','kb_deadlift','kb_row','band_row','band_pull_apart','db_bent_over_row','renegade_row','db_face_pull','russian_twist','db_side_bend','v_ups','hollow_hold','ball_back_extension'],
+  hombros:       ['ball_plank','ohp_barbell','shoulder_press_db','pull_up','lat_pulldown','db_lateral_raise','db_rear_delt_fly','db_arnold_press','cable_reverse_fly','cable_lateral_raise','kb_press','band_shoulder_press','band_lateral_raise','chin_up','scapular_pull','pike_pushup','db_pullover','incline_db_press','incline_db_fly','ball_pushup','decline_pushup','wide_pushup','band_pushup','db_front_raise','db_upright_row','db_push_press','side_lying_lateral_raise','incline_db_curl','db_skull_crusher','ball_knee_tuck'],
+  muñecas:       ['pushup','plank','mountain_climber','burpee','bench_press_db','barbell_bench_press','db_floor_press','db_fly','kb_floor_press','diamond_pushup','bench_tricep_dip','side_plank','hanging_knee_raise','renegade_row','incline_db_press','ball_pushup','decline_pushup','wide_pushup','band_pushup','zottman_curl','db_reverse_curl','close_grip_db_press','ball_knee_tuck'],
+  cuello:        ['ball_crunch','ohp_barbell','pull_up','shoulder_press_db','db_arnold_press','kb_press','band_shoulder_press','chin_up','scapular_pull','pike_pushup','db_shrug','db_upright_row','db_push_press'],
 };
 // Mapeo más amplio zona -> grupo, solo para el aviso visual en la pantalla de grupos
 // (la exclusión real de ejercicios ya la garantiza PAIN_EXERCISE_EXCLUSIONS).
@@ -71,6 +71,7 @@ const PAIN_GROUP_WARNING = {
 // Cada ejercicio con foto tiene exercises/<id>/0.jpg (inicio) y 1.jpg (final).
 // Los ejercicios sin foto específica usan el dibujo SVG de respaldo.
 const NO_PHOTO = new Set([
+  'db_bent_over_row', 'db_pullover', 'renegade_row', 'db_shrug', 'incline_db_press', 'incline_db_fly', 'db_svend_press', 'ball_pushup', 'decline_pushup', 'wide_pushup', 'band_pushup', 'db_front_raise', 'db_upright_row', 'db_push_press', 'db_face_pull', 'side_lying_lateral_raise', 'band_external_rotation', 'concentration_curl', 'incline_db_curl', 'zottman_curl', 'db_reverse_curl', 'cross_body_hammer_curl', 'db_skull_crusher', 'close_grip_db_press', 'db_front_squat', 'db_hip_thrust', 'db_split_squat', 'side_lunge', 'band_glute_bridge', 'band_clamshell', 'russian_twist', 'db_side_bend', 'v_ups', 'hollow_hold', 'band_pallof_press', 'ball_knee_tuck', 'reverse_crunch', 'jump_squat',
   'band_row', 'band_chest_press', 'burpee',
   'front_squat_barbell', 'barbell_hip_thrust', 'barbell_deadlift', 'barbell_bench_press', 'barbell_curl',
   'db_floor_press', 'db_fly', 'db_chest_supported_row', 'db_lateral_raise', 'db_rear_delt_fly', 'db_arnold_press',
@@ -87,14 +88,15 @@ const NO_PHOTO = new Set([
 // Ilustraciones del catálogo libre RepDB para ejercicios que no tenían foto propia. El catálogo
 // ofrece imágenes consistentes de inicio/final; el crédito visible aparece en Ajustes.
 const REPDB_IMAGE_SLUGS = {
-  band_row:'band-pull-apart', band_chest_press:'cable-chest-press', burpee:'burpees',
+  db_bent_over_row:'bent-over-db-row', db_pullover:'db-pullover', renegade_row:'renegade-row', db_shrug:'db-shrug', incline_db_press:'incline-db-press', incline_db_fly:'incline-dumbbell-fly', db_svend_press:'db-svend-press', ball_pushup:'stability-ball-push-up', decline_pushup:'decline-push-up', wide_pushup:'wide-grip-push-ups', band_pushup:'banded-push-up', db_front_raise:'dumbbell-front-raise', db_upright_row:'dumbbell-upright-row', db_push_press:'dumbbell-push-press', db_face_pull:'dumbbell-face-pull', side_lying_lateral_raise:'side-lying-lateral-raise', band_external_rotation:'band-shoulder-external-rotation', concentration_curl:'concentration-curl', incline_db_curl:'incline-db-curl', zottman_curl:'zottman-curl', db_reverse_curl:'db-reverse-curl', cross_body_hammer_curl:'cross-body-hammer-curl', db_skull_crusher:'db-skull-crusher', close_grip_db_press:'close-grip-db-bench-press', db_front_squat:'dumbbell-front-squat', db_hip_thrust:'dumbbell-hip-thrust', db_split_squat:'dumbbell-split-squat', side_lunge:'side-lunge', band_glute_bridge:'banded-glute-bridge', band_clamshell:'banded-clamshell', russian_twist:'russian-twist', db_side_bend:'dumbbell-side-bend', v_ups:'v-ups', hollow_hold:'hollow-body-hold', band_pallof_press:'banded-pallof-press', ball_knee_tuck:'stability-ball-knee-tuck', reverse_crunch:'reverse-crunches', jump_squat:'jump-squat',
+  band_row:'banded-standing-row', band_chest_press:'cable-chest-press', burpee:'burpees',
   front_squat_barbell:'front-squat', barbell_hip_thrust:'hip-thrust', barbell_deadlift:'deadlift', barbell_bench_press:'bench-press', barbell_curl:'barbell-curl',
   db_floor_press:'dumbbell-floor-press', db_fly:'db-fly', db_chest_supported_row:'chest-supported-db-row', db_lateral_raise:'seated-dumbbell-lateral-raise', db_rear_delt_fly:'dumbbell-reverse-fly', db_arnold_press:'arnold-press',
   hammer_curl_db:'hammer-curl', overhead_tricep_db:'overhead-tricep-extension', tricep_kickback_db:'tricep-kickback', bulgarian_split_squat_db:'bulgarian-split-squat', step_up_db:'step-ups', calf_raise_db:'dumbbell-calf-raise', sumo_squat_db:'db-sumo-squat',
   cable_fly:'cable-fly', cable_reverse_fly:'rear-delt-fly', cable_lateral_raise:'cable-lateral-raise', cable_pull_through:'hip-thrust', cable_kickback:'cable-kickback', cable_hammer_curl:'cable-hammer-curl', cable_woodchop:'cable-crunch',
   leg_press_machine:'leg-press', calf_raise_machine:'machine-calf-raise', hip_abduction_machine:'hip-abduction', hip_adduction_machine:'hip-adduction',
   kb_deadlift:'kettlebell-deadlift', kb_reverse_lunge:'kettlebell-reverse-lunge', kb_press:'double-kettlebell-overhead-press', kb_row:'one-arm-kettlebell-row', kb_floor_press:'kettlebell-floor-press', kb_halo:'kettlebell-halo',
-  band_squat:'banded-squat', band_lateral_walk:'banded-lateral-walk', band_shoulder_press:'bodyweight-overhead-press', band_lateral_raise:'bodyweight-lateral-raise', band_curl:'banded-standing-curl', band_tricep_extension:'tricep-pushdown', band_pull_apart:'band-pull-apart',
+  band_squat:'banded-squat', band_lateral_walk:'banded-lateral-walk', band_shoulder_press:'banded-overhead-press', band_lateral_raise:'bodyweight-lateral-raise', band_curl:'banded-standing-curl', band_tricep_extension:'tricep-pushdown', band_pull_apart:'band-pull-apart',
   chin_up:'chin-ups', hanging_knee_raise:'hanging-knee-raise', scapular_pull:'scapular-pull-ups',
   reverse_lunge_bw:'bodyweight-reverse-lunge', wall_sit:'wall-sit', calf_raise_bw:'bodyweight-calf-raise', single_leg_glute_bridge:'single-leg-glute-bridge', pike_pushup:'pike-push-ups', diamond_pushup:'diamond-push-ups', bench_tricep_dip:'bench-dips',
   dead_bug:'dead-bug', bicycle_crunch:'bicycle-crunch', side_plank:'side-plank', leg_raise:'lying-leg-raise', bird_dog:'bird-dog', jumping_jacks:'jumping-jacks', high_knees:'high-knees'
@@ -133,7 +135,7 @@ const BALL_PHOTO_URLS = {
     peak: '/img/free/Exercise_Ball_Crunch/1.jpg'
   }
 };
-const REPDB_SINGLE_POSE = new Set(['burpees','wall-sit','side-plank','high-knees']);
+const REPDB_SINGLE_POSE = new Set(['burpees','wall-sit','side-plank','high-knees','hollow-body-hold']);
 function repdbImageUrl(ex, phase){
   const slug = BALL_IMAGE_SLUGS[ex.id] || REPDB_IMAGE_SLUGS[ex.id];
   if(!slug) return null;
@@ -263,7 +265,7 @@ const EXERCISES = [
     desc:'Desde rodillas o plancha, rueda la pelota hacia un lado y vuelve usando el abdomen, sin girar la cadera.' },
   { id:'ball_hamstring_bridge', name:'Puente de isquios con pelota', group:'piernas', equip:['yoga_ball'], sets:3, reps:'10 reps', pose:'hinge',
     desc:'Apoya los talones sobre la pelota, eleva la cadera y acerca la pelota hacia los glúteos con control.' },
-  { id:'ball_back_extension', name:'Extensión lumbar sobre pelota', group:'espalda_baja', equip:['yoga_ball'], sets:3, reps:'10 reps', pose:'hinge',
+  { id:'ball_back_extension', name:'Extensión lumbar sobre pelota', group:'espalda', equip:['yoga_ball'], sets:3, reps:'10 reps', pose:'hinge',
     desc:'Apoya el abdomen sobre la pelota, eleva el pecho suavemente y mantén el cuello alineado, sin hiperextender.' },
   { id:'ball_adductor_squeeze', name:'Apretón de pelota entre rodillas', group:'piernas', equip:['yoga_ball'], sets:3, reps:'12 reps', pose:'core_dynamic',
     desc:'Aprieta la pelota entre las rodillas mientras elevas ligeramente la pelvis; pausa y relaja sin perder el control.' },
@@ -404,6 +406,83 @@ const EXERCISES = [
   { id:'bird_dog', name:'Bird dog', group:'core', equip:['bodyweight'], sets:3, reps:'10 reps c/lado', pose:'core_dynamic', desc:'Desde cuatro apoyos, extiende brazo y pierna opuestos manteniendo la pelvis quieta.' },
   { id:'jumping_jacks', name:'Jumping jacks', group:'cardio', equip:['bodyweight'], sets:3, reps:'30-45 seg', pose:'cardio', desc:'Salta abriendo piernas y brazos de forma suave; aterriza con las rodillas ligeramente flexionadas.' },
   { id:'high_knees', name:'Rodillas altas', group:'cardio', equip:['bodyweight'], sets:3, reps:'30-45 seg', pose:'cardio', desc:'Corre en el sitio elevando las rodillas a un ritmo que puedas controlar sin perder la postura.' },
+  // ---- Ampliación diciembre 2026: más variedad con mancuernas, banda, pelota y peso corporal
+  { id:'db_bent_over_row', name:'Remo inclinado con dos mancuernas', group:'espalda', equip:['dumbbells'], sets:3, reps:'10 reps', pose:'row',
+    desc:'De pie, inclina el tronco con la espalda recta y las rodillas algo flexionadas. Lleva ambas mancuernas hacia la cadera juntando los omóplatos y baja con control.' },
+  { id:'db_pullover', name:'Pullover con mancuerna', group:'espalda', equip:['dumbbells'], sets:3, reps:'10 reps', pose:'pull_vertical',
+    desc:'Acostado en una banca, el piso o sobre la pelota, sujeta una mancuerna con ambas manos sobre el pecho. Llévala por detrás de la cabeza con los codos apenas flexionados y vuelve apretando la espalda.' },
+  { id:'renegade_row', name:'Remo renegado', group:'espalda', equip:['dumbbells'], sets:3, reps:'6-8 reps c/lado', pose:'row',
+    desc:'En posición de plancha con las manos sobre las mancuernas y los pies separados. Rema una mancuerna hacia la cadera sin girar la pelvis, bájala y alterna.' },
+  { id:'db_shrug', name:'Encogimientos con mancuernas', group:'espalda', equip:['dumbbells'], sets:3, reps:'12 reps', pose:'row',
+    desc:'De pie con una mancuerna en cada mano. Sube los hombros hacia las orejas, sostén un segundo y baja despacio, sin girar los hombros.' },
+  { id:'incline_db_press', name:'Press inclinado con mancuernas', group:'pecho', equip:['dumbbells'], sets:3, reps:'10 reps', pose:'press_horizontal',
+    desc:'En una banca inclinada (o recostado sobre la pelota con la cadera baja), empuja las mancuernas hacia arriba y ligeramente hacia adentro. Baja hasta la altura del pecho con control.' },
+  { id:'incline_db_fly', name:'Aperturas inclinadas con mancuernas', group:'pecho', equip:['dumbbells'], sets:3, reps:'10 reps', pose:'press_horizontal',
+    desc:'En banca inclinada, con los codos un poco flexionados, abre los brazos en arco hasta sentir el estiramiento del pecho y vuelve a juntar las mancuernas arriba.' },
+  { id:'db_svend_press', name:'Press Svend con mancuerna', group:'pecho', equip:['dumbbells'], sets:3, reps:'12 reps', pose:'press_horizontal',
+    desc:'De pie, aprieta una mancuerna entre las palmas frente al pecho. Empuja hacia adelante sin dejar de apretar y regresa al pecho.' },
+  { id:'ball_pushup', name:'Flexiones con pies en la pelota', group:'pecho', equip:['yoga_ball'], sets:3, reps:'8 reps', pose:'press_horizontal',
+    desc:'Con las manos en el piso y los empeines sobre la pelota, mantén el cuerpo alineado. Baja el pecho hacia el piso y empuja sin dejar que la cadera se hunda.' },
+  { id:'decline_pushup', name:'Flexiones declinadas', group:'pecho', equip:['bodyweight'], sets:3, reps:'8-10 reps', pose:'press_horizontal',
+    desc:'Con los pies elevados en una banca, silla o escalón y las manos en el piso. Baja el pecho con el cuerpo recto y empuja hasta estirar los brazos.' },
+  { id:'wide_pushup', name:'Flexiones abiertas', group:'pecho', equip:['bodyweight'], sets:3, reps:'10 reps', pose:'press_horizontal',
+    desc:'Manos más separadas que los hombros. Baja con el abdomen firme hasta acercar el pecho al piso y empuja de vuelta.' },
+  { id:'band_pushup', name:'Flexiones con banda', group:'pecho', equip:['resistance_band'], sets:3, reps:'8 reps', pose:'press_horizontal',
+    desc:'Pasa la banda por detrás de la espalda y sujeta los extremos bajo las manos. Haz flexiones normales: la banda añade resistencia al subir.' },
+  { id:'db_front_raise', name:'Elevación frontal con mancuernas', group:'hombros', equip:['dumbbells'], sets:3, reps:'10 reps', pose:'press_overhead',
+    desc:'De pie, sube las mancuernas al frente con los brazos casi rectos hasta la altura de los hombros y baja despacio, sin balancear el cuerpo.' },
+  { id:'db_upright_row', name:'Remo al mentón con mancuernas', group:'hombros', equip:['dumbbells'], sets:3, reps:'10 reps', pose:'row',
+    desc:'De pie, sube las mancuernas pegadas al cuerpo llevando los codos hacia afuera, solo hasta la altura del pecho, y baja con control.' },
+  { id:'db_push_press', name:'Push press con mancuernas', group:'hombros', equip:['dumbbells'], sets:3, reps:'8 reps', pose:'press_overhead',
+    desc:'Mancuernas a la altura de los hombros. Flexiona apenas las rodillas y usa el impulso de las piernas para llevarlas arriba; baja controlando.' },
+  { id:'db_face_pull', name:'Face pull con mancuernas', group:'hombros', equip:['dumbbells'], sets:3, reps:'12 reps', pose:'row',
+    desc:'Inclinado hacia adelante con la espalda recta, sube las mancuernas hacia los lados de la cara abriendo los codos y juntando los omóplatos.' },
+  { id:'side_lying_lateral_raise', name:'Elevación lateral acostado', group:'hombros', equip:['dumbbells'], sets:3, reps:'12 reps c/lado', pose:'press_overhead',
+    desc:'Acostado de lado, con una mancuerna ligera en la mano de arriba. Eleva el brazo hasta apuntar al techo y baja lentamente.' },
+  { id:'band_external_rotation', name:'Rotación externa con banda', group:'hombros', equip:['resistance_band'], sets:3, reps:'12 reps c/lado', pose:'row',
+    desc:'Codo pegado al costado y doblado a 90°, sujeta la banda anclada a un lado. Gira el antebrazo hacia afuera sin separar el codo y vuelve despacio.' },
+  { id:'concentration_curl', name:'Curl concentrado', group:'brazos', equip:['dumbbells'], sets:3, reps:'10 reps c/lado', pose:'curl',
+    desc:'Sentado, apoya el codo en la parte interna del muslo. Sube la mancuerna hacia el hombro sin mover el brazo y baja hasta estirar.' },
+  { id:'incline_db_curl', name:'Curl inclinado con mancuernas', group:'brazos', equip:['dumbbells'], sets:3, reps:'10 reps', pose:'curl',
+    desc:'Recostado en una banca inclinada con los brazos colgando. Sube las mancuernas sin adelantar los codos y baja hasta estirar por completo.' },
+  { id:'zottman_curl', name:'Curl Zottman', group:'brazos', equip:['dumbbells'], sets:3, reps:'10 reps', pose:'curl',
+    desc:'Sube las mancuernas con las palmas hacia arriba; arriba gira las palmas hacia abajo y baja despacio en esa posición.' },
+  { id:'db_reverse_curl', name:'Curl invertido con mancuernas', group:'brazos', equip:['dumbbells'], sets:3, reps:'10 reps', pose:'curl',
+    desc:'Con las palmas hacia abajo, sube las mancuernas doblando los codos sin moverlos del costado y baja con control.' },
+  { id:'cross_body_hammer_curl', name:'Curl martillo cruzado', group:'brazos', equip:['dumbbells'], sets:3, reps:'10 reps c/lado', pose:'curl',
+    desc:'Con agarre neutro, sube una mancuerna cruzando hacia el hombro contrario. Baja y alterna.' },
+  { id:'db_skull_crusher', name:'Rompecráneos con mancuernas', group:'brazos', equip:['dumbbells'], sets:3, reps:'10 reps', pose:'extension',
+    desc:'Acostado, brazos estirados sobre el pecho. Dobla solo los codos para bajar las mancuernas junto a la cabeza y estira de nuevo.' },
+  { id:'close_grip_db_press', name:'Press cerrado con mancuernas', group:'brazos', equip:['dumbbells'], sets:3, reps:'10 reps', pose:'press_horizontal',
+    desc:'Acostado, mancuernas juntas sobre el pecho con las palmas enfrentadas. Baja con los codos pegados al cuerpo y empuja usando los tríceps.' },
+  { id:'db_front_squat', name:'Sentadilla frontal con mancuernas', group:'piernas', equip:['dumbbells'], sets:3, reps:'10 reps', pose:'squat',
+    desc:'Apoya las mancuernas sobre los hombros con los codos al frente. Baja manteniendo el pecho erguido y sube empujando con todo el pie.' },
+  { id:'db_hip_thrust', name:'Hip thrust con mancuerna', group:'piernas', equip:['dumbbells'], sets:3, reps:'12 reps', pose:'hinge',
+    desc:'Espalda alta apoyada en una banca, sofá o la pelota y una mancuerna sobre la cadera. Sube la cadera apretando los glúteos hasta alinear el tronco y baja con control.' },
+  { id:'db_split_squat', name:'Sentadilla dividida con mancuernas', group:'piernas', equip:['dumbbells'], sets:3, reps:'8 reps c/lado', pose:'squat',
+    desc:'Un pie adelante y otro atrás, mancuernas a los costados. Baja la rodilla de atrás hacia el piso con el tronco erguido y sube. Completa un lado y cambia.' },
+  { id:'side_lunge', name:'Zancada lateral', group:'piernas', equip:['bodyweight', 'dumbbells'], sets:3, reps:'8 reps c/lado', pose:'squat',
+    desc:'Da un paso amplio hacia un lado y baja la cadera hacia atrás sobre esa pierna, con la otra estirada. Empuja para volver al centro y alterna.' },
+  { id:'band_glute_bridge', name:'Puente de glúteo con banda', group:'piernas', equip:['resistance_band'], sets:3, reps:'15 reps', pose:'hinge',
+    desc:'Con la banda sobre las rodillas, boca arriba y pies apoyados. Sube la cadera empujando las rodillas hacia afuera contra la banda y baja despacio.' },
+  { id:'band_clamshell', name:'Almeja con banda', group:'piernas', equip:['resistance_band'], sets:3, reps:'15 reps c/lado', pose:'hinge',
+    desc:'Acostado de lado con las rodillas dobladas y la banda sobre ellas. Abre la rodilla de arriba sin separar los pies ni girar la cadera, y cierra con control.' },
+  { id:'russian_twist', name:'Giro ruso', group:'core', equip:['bodyweight', 'dumbbells'], sets:3, reps:'10 reps c/lado', pose:'core_dynamic',
+    desc:'Sentado con el tronco inclinado hacia atrás y los pies apoyados o elevados. Gira el torso de lado a lado llevando las manos (o una mancuerna) junto a la cadera.' },
+  { id:'db_side_bend', name:'Flexión lateral con mancuerna', group:'core', equip:['dumbbells'], sets:3, reps:'12 reps c/lado', pose:'core_dynamic',
+    desc:'De pie con una mancuerna en una mano. Inclina el tronco hacia ese lado sin girarlo y vuelve usando el costado contrario. Cambia de lado.' },
+  { id:'v_ups', name:'V-ups', group:'core', equip:['bodyweight'], sets:3, reps:'8-10 reps', pose:'core_dynamic',
+    desc:'Acostado boca arriba con brazos y piernas estirados. Sube a la vez tronco y piernas para tocar los pies y baja despacio.' },
+  { id:'hollow_hold', name:'Hollow hold', group:'core', equip:['bodyweight'], sets:3, reps:'20-30 seg', pose:'plank',
+    desc:'Boca arriba, despega hombros y piernas del piso con la zona lumbar pegada al suelo. Sostén la posición con el abdomen firme.' },
+  { id:'band_pallof_press', name:'Pallof press con banda', group:'core', equip:['resistance_band'], sets:3, reps:'10 reps c/lado', pose:'core_dynamic',
+    desc:'De lado al anclaje de la banda, sujétala frente al pecho. Empuja los brazos al frente sin dejar que el tronco gire y vuelve.' },
+  { id:'ball_knee_tuck', name:'Rodillas al pecho en pelota', group:'core', equip:['yoga_ball'], sets:3, reps:'10 reps', pose:'plank',
+    desc:'En plancha con las manos en el piso y las espinillas sobre la pelota. Lleva las rodillas al pecho rodando la pelota y vuelve a estirar.' },
+  { id:'reverse_crunch', name:'Crunch invertido', group:'core', equip:['bodyweight'], sets:3, reps:'12 reps', pose:'core_dynamic',
+    desc:'Boca arriba con las rodillas dobladas. Lleva las rodillas al pecho despegando la cadera del piso y baja despacio sin balancearte.' },
+  { id:'jump_squat', name:'Sentadilla con salto', group:'cardio', equip:['bodyweight'], sets:3, reps:'30 seg', pose:'cardio',
+    desc:'Baja a una sentadilla y salta explosivamente. Aterriza suave con las rodillas flexionadas y encadena la siguiente.' },
 ];
 
 /* ---------- Estiramientos sugeridos según grupo trabajado ---------- */
@@ -497,6 +576,9 @@ const LS_SETTINGS = 'rutina-gym:settings';
 const LS_HISTORY  = 'rutina-gym:history';
 const LS_HEALTH   = 'rutina-gym:health';
 const LS_ACTIVE_WORKOUT = 'rutina-gym:active-workout';
+// Cardio aparte en curso (al principio o al final). Abrir Atajos puede recargar la PWA en iOS,
+// así que el cardio y, si es al principio, la rutina que espera, se guardan aquí.
+const LS_ACTIVE_CARDIO = 'rutina-gym:active-cardio';
 // Rutina que se cerró sola por inactividad y espera que el usuario decida guardarla o borrarla.
 const LS_IDLE_CLOSED = 'rutina-gym:idle-closed-workout';
 const IDLE_PAUSE_MS = 20 * 60 * 1000; // 20 min sin actividad → se pausa el tiempo
@@ -528,12 +610,19 @@ function saveHistorySession(session){
 // recarga, pierde foco o Google interrumpe una renovación de token.
 function saveActiveWorkout(){
   if(state.screen !== 'workout' || !state.routine.length) return;
-  const draft = {
+  const draft = workoutDraftData();
+  state._activitySavedAt = Date.now();
+  try{ localStorage.setItem(LS_ACTIVE_WORKOUT, JSON.stringify(draft)); }catch(e){}
+}
+function workoutDraftData(){
+  return {
     savedAt: new Date().toISOString(),
     routine: state.routine,
     equipment: state.equipment,
     muscleGroups: state.muscleGroups,
     intensityResult: state.intensityResult,
+    feeling: state.feeling,
+    painZones: state.painZones,
     workSeconds: state.workSeconds,
     completedExerciseIds: state.completedExerciseIds,
     exerciseLog: state.exerciseLog,
@@ -541,9 +630,8 @@ function saveActiveWorkout(){
     startedAt: state.startedAt,
     lastActivityAt: state.lastActivityAt,
     idlePausedAt: state.idlePausedAt,
+    cardioRecord: state.cardioRecord,
   };
-  state._activitySavedAt = Date.now();
-  try{ localStorage.setItem(LS_ACTIVE_WORKOUT, JSON.stringify(draft)); }catch(e){}
 }
 function clearActiveWorkout(){
   try{ localStorage.removeItem(LS_ACTIVE_WORKOUT); }catch(e){}
@@ -570,6 +658,8 @@ function applyWorkoutDraft(draft){
     state.equipment = Array.isArray(draft.equipment) ? draft.equipment : state.equipment;
     state.muscleGroups = Array.isArray(draft.muscleGroups) ? draft.muscleGroups : state.muscleGroups;
     state.intensityResult = draft.intensityResult || null;
+    if(draft.feeling) state.feeling = draft.feeling;
+    if(Array.isArray(draft.painZones)) state.painZones = draft.painZones;
     state.workSeconds = draft.workSeconds || WORK;
     state.completedExerciseIds = Array.isArray(draft.completedExerciseIds) ? draft.completedExerciseIds : [];
     state.exerciseLog = Array.isArray(draft.exerciseLog) ? draft.exerciseLog : [];
@@ -578,6 +668,7 @@ function applyWorkoutDraft(draft){
     // Borradores viejos no traen lastActivityAt: savedAt se escribe en cada acción, sirve igual.
     state.lastActivityAt = draft.lastActivityAt || Date.parse(draft.savedAt) || Date.now();
     state.idlePausedAt = draft.idlePausedAt || null;
+    state.cardioRecord = draft.cardioRecord || null;
     state.plan = buildPlan(state.routine, state.workoutStyle);
     return true;
 }
@@ -640,6 +731,8 @@ function closeWorkoutForInactivity(now){
     equipment: state.equipment,
     muscleGroups: state.muscleGroups,
     intensityResult: state.intensityResult,
+    feeling: state.feeling,
+    painZones: state.painZones,
     workSeconds: state.workSeconds,
     completedExerciseIds: state.completedExerciseIds,
     exerciseLog: state.exerciseLog,
@@ -841,20 +934,19 @@ function analyzeForRecommendation(history){
 }
 
 /* ================= GENERADOR DE RUTINA (evita repetir) ================= */
-function lastUsedDate(exId, history){
-  for(const session of history){
-    if(session.exerciseIds && session.exerciseIds.includes(exId)) return session.date;
-  }
-  return null; // nunca usado
+// Cuántas sesiones atrás se hizo un ejercicio (0 = la última). Infinity = nunca.
+function sessionsSinceUsed(exId, history){
+  const i = history.findIndex(s => s.exerciseIds && s.exerciseIds.includes(exId));
+  return i < 0 ? Infinity : i;
 }
+const RECENT_SESSIONS_TO_AVOID = 3; // no repetir lo de las últimas 3 sesiones si hay alternativas
 
 function generateRoutine(equipment, muscleGroups, opts){
   opts = opts || {};
   const excludeIds = opts.excludeIds || [];
   const setsAdjust = opts.setsAdjust || 0;
-  const history = loadHistory();
-  const lastSession = history[0];
-  const lastSessionIds = lastSession ? (lastSession.exerciseIds||[]) : [];
+  // más reciente primero, aunque el respaldo restaurado venga en otro orden
+  const history = loadHistory().slice().sort((a,b)=> (sessionTimestamp(b)||0) - (sessionTimestamp(a)||0));
 
   const picked = [];
   const pickedIds = new Set();
@@ -879,13 +971,13 @@ function generateRoutine(equipment, muscleGroups, opts){
     return ex;
   }
 
-  // Elige al azar dentro de la mayor parte de los candidatos menos usados recientemente. Así
-  // "Regenerar" ofrece variedad real cuando hay muchos ejercicios, sin dejar de favorecer los
-  // que llevan más tiempo sin aparecer. `pool` ya viene ordenado por antigüedad de uso.
+  // Elige al azar entre el 40 % de candidatos que lleva más tiempo sin aparecer (mínimo 2).
+  // Así lo nuevo o lo olvidado sale primero, y "Regenerar" todavía ofrece alternativas.
+  // `pool` ya viene ordenado de más antiguo (o nunca usado) a más reciente.
   function pickRandomFromPool(pool){
     const available = pool.filter(c => !pickedIds.has(c.id));
     if(available.length === 0) return null;
-    const topCandidates = available.slice(0, Math.max(3, Math.ceil(available.length * 0.75)));
+    const topCandidates = available.slice(0, Math.max(2, Math.ceil(available.length * 0.4)));
     return topCandidates[Math.floor(Math.random() * topCandidates.length)];
   }
 
@@ -901,19 +993,18 @@ function generateRoutine(equipment, muscleGroups, opts){
     const candidates = allCandidates.filter(ex => !excludeIds.includes(ex.id));
     if(candidates.length === 0){ skippedGroups.push(group); return; } // todo lo disponible está excluido por dolor
 
-    // evita repetir el ejercicio exacto de la sesión inmediatamente anterior si hay alternativa
-    const notLastSession = candidates.filter(c => !lastSessionIds.includes(c.id));
-    const pool = notLastSession.length > 0 ? notLastSession : candidates;
+    // evita lo hecho en las últimas sesiones; si eso deja menos de 2 opciones, mira menos atrás
+    let pool = candidates;
+    for(let back = RECENT_SESSIONS_TO_AVOID; back >= 1; back--){
+      const fresh = candidates.filter(c => sessionsSinceUsed(c.id, history) >= back);
+      if(fresh.length >= 2 || (back === 1 && fresh.length >= 1)){ pool = fresh; break; }
+    }
 
-    // entre los candidatos, prioriza el que lleva más tiempo sin usarse
-    pool.sort((c1,c2)=>{
-      const d1 = lastUsedDate(c1.id, history);
-      const d2 = lastUsedDate(c2.id, history);
-      if(d1 === null && d2 === null) return 0;
-      if(d1 === null) return -1;
-      if(d2 === null) return 1;
-      return new Date(d1) - new Date(d2);
-    });
+    // prioriza lo que lleva más sesiones sin usarse (nunca usado primero); los empates se mezclan
+    const since = new Map(pool.map(c => [c.id, sessionsSinceUsed(c.id, history)]));
+    pool = pool.map(c => ({ c, r: Math.random() }))
+      .sort((a,b)=> (since.get(b.c.id) - since.get(a.c.id)) || (a.r - b.r))
+      .map(x => x.c);
 
     groupPools[group] = pool;
   });
@@ -1006,7 +1097,7 @@ let state = {
   confirmDeleteKey: null,   // sessionKey() de la sesión de historial pendiente de confirmar borrado
   confirmEndEarly: false,   // true mientras se muestra el aviso de "¿terminar antes de tiempo?"
   dashboardStatus: 'idle',  // idle | loading | ready
-  dashboardWindow: '7',     // '7' | '30' — ventana del gráfico de barras
+  dashboardWindow: '30',    // '7' | '30' | '90' — ventana de análisis del dashboard
   dashboard: null,          // { source, updatedAt, stats, windowCounts, daysSince, neglected }
   lastSession: null,
   healthLogStatus: 'idle',  // idle | ok
@@ -1023,6 +1114,11 @@ let state = {
   lastActivityAt: null,     // última interacción real durante la rutina (para detectar inactividad)
   idlePausedAt: null,       // si la rutina está pausada por inactividad, desde cuándo
   idleClosed: null,         // rutina cerrada por inactividad pendiente de guardar o borrar
+  cardioPlan: { when: null, type: 'indoor_run', mode: 'watch' }, // when: null | 'inicio' | 'final'
+  cardioRun: null,          // { phase, startedAt, endedAt, minutesInput, sessionKey } mientras se hace el cardio
+  cardioRecord: null,       // cardio ya hecho al principio, se guarda con la sesión al terminar
+  cardioError: '',
+  cardioClockId: null,
 };
 
 /* ---------- Nube propia (worker de Cloudflare): inicializar ---------- */
@@ -1151,12 +1247,37 @@ function useRecommendation(){
   render();
 }
 
-function buildDashboard(history, source){
+// Lecturas de Salud que no son del worker: la última que tiene el teléfono (sirve sin nube).
+function localHealthReadings(){
+  // Se lee crudo: loadHealth() borra el sueño pasadas 24 h, pero para el historial sigue valiendo.
+  let h = null;
+  try{ h = JSON.parse(localStorage.getItem(LS_HEALTH) || 'null'); }catch(e){}
+  if(!h || !h.syncedAt) return [];
+  if(h.sleepMethod !== 'intervals-v2') h = { ...h, sleepHours: null };
+  // Ya viene calculada: la volvemos a pasar como lectura "parseada" con el mismo formato.
+  return [{ receivedAt: h.syncedAt, data: { __parsed: true, sleepHours: h.sleepHours, restingHR: h.restingHR } }];
+}
+function parseHealthReading(data, t){
+  if(data && data.__parsed) return { sleepHours: data.sleepHours ?? null, restingHR: data.restingHR ?? null };
+  return GymHealth.parse(data, t);
+}
+function exerciseNameById(id){ const e = EXERCISES.find(x=>x.id===id); return e ? e.name : null; }
+function exerciseGroupById(id){ const e = EXERCISES.find(x=>x.id===id); return e ? e.group : null; }
+function buildDashboard(history, source, readings){
+  const all = (readings||[]).concat(localHealthReadings());
+  const byWindow = {};
+  ['7','30','90'].forEach(w=>{
+    byWindow[w] = GymDashboard.analyze(history, {
+      days: Number(w), readings: all, parse: parseHealthReading,
+      nameOf: exerciseNameById, groupOf: exerciseGroupById, groupIds: MUSCLE_GROUPS.map(m=>m.id),
+    });
+  });
   return {
     source,
     updatedAt: new Date().toISOString(),
+    healthReadings: (readings||[]).length,
     stats: computeHistoryStats(history),
-    windowCounts: { '7': computeGroupWindowCounts(history, 7), '30': computeGroupWindowCounts(history, 30) },
+    byWindow,
     daysSince: Object.fromEntries(MUSCLE_GROUPS.map(m=>{
       const h = hoursSinceGroupTrained(m.id, history);
       return [m.id, h == null ? null : Math.floor(h/24)];
@@ -1167,28 +1288,30 @@ function buildDashboard(history, source){
 function fetchDashboardData(){
   if(state.dashboardStatus === 'loading' || state.dashboardStatus === 'ready') return; // ya en curso o ya lista
   state.dashboardStatus = 'loading';
+  const localOnly = ()=>{
+    state.dashboard = buildDashboard(loadHistory(), 'local', []);
+    state.dashboardStatus = 'ready';
+    render();
+  };
   if(typeof CloudSync !== 'undefined' && CloudSync.connected){
     CloudSync.connect(async ()=>{
       try{
-        const data = await CloudSync.download();
+        const [data, readings] = await Promise.all([
+          CloudSync.download(),
+          CloudSync.healthHistory(365).catch(e=>{ console.error('Sin historial de Salud para el dashboard', e); return []; }),
+        ]);
         const cloudHist = (data && data.history) || [];
         const merged = mergeHistories(loadHistory(), cloudHist);
-        state.dashboard = buildDashboard(merged, 'local+cloud');
+        state.dashboard = buildDashboard(merged, 'local+cloud', readings);
+        state.dashboardStatus = 'ready';
+        render();
       }catch(e){
         console.error('No se pudo traer historial de la nube para el dashboard', e);
-        state.dashboard = buildDashboard(loadHistory(), 'local');
+        localOnly();
       }
-      state.dashboardStatus = 'ready';
-      render();
-    }, ()=>{
-      state.dashboard = buildDashboard(loadHistory(), 'local');
-      state.dashboardStatus = 'ready';
-      render();
-    });
+    }, localOnly);
   } else {
-    state.dashboard = buildDashboard(loadHistory(), 'local');
-    state.dashboardStatus = 'ready';
-    render();
+    localOnly();
   }
 }
 function setDashboardWindow(w){
@@ -1207,10 +1330,16 @@ function initState(){
   state.painZones = [];
   state.intensityOverride = null;
   state.intensityResult = null;
+  const savedCardio = settings.cardio || {};
+  state.cardioPlan = {
+    when: null, // se pregunta en cada rutina
+    type: GymCardio.type(savedCardio.type) ? savedCardio.type : 'indoor_run',
+    mode: savedCardio.mode === 'manual' ? 'manual' : 'watch',
+  };
 }
 initState();
 state.idleClosed = loadIdleClosedWorkout();
-restoreActiveWorkout();
+restoreActiveWorkout() || restoreActiveCardio();
 
 /* ---------- Puente con Apple Health vía Apple Shortcuts ---------- */
 const HEALTH_SYNC_SHORTCUT = 'Rutina Gym - Leer Salud v2';
@@ -1327,6 +1456,9 @@ function openHealthLogShortcut(session, returnTab){
     energyUnit: 'kcal',
     restingHR: restingHR || 0,
   };
+  // Solo el cardio manual se envía (como entrenamiento aparte); el del Watch ya está en Salud.
+  const cardio = GymCardio.healthPayload(s.cardio);
+  if(cardio) Object.assign(payload, cardio);
   window.location.href = buildHealthLogUrl(payload, sessionKey(s), returnTab || 'done');
 }
 // Busca una sesión del historial por su sessionKey() y abre el Shortcut de registro para ella.
@@ -1442,7 +1574,9 @@ function handleShortcutCallback(){
       updateHistorySession(sessionKey(state.lastSession), s=>{
         if(state.lastSession.calories != null) s.calories = state.lastSession.calories;
         s.healthLogged = true;
+        if(s.cardio && s.cardio.mode === 'manual') s.cardio.sentToHealth = true;
       });
+      if(state.lastSession.cardio && state.lastSession.cardio.mode === 'manual') state.lastSession.cardio.sentToHealth = true;
       autoSyncIfConnected();
     }
     state.healthLogStatus = 'ok';
@@ -1884,6 +2018,62 @@ function endWorkoutEarly(){
   state.confirmEndEarly = false;
   finishWorkout();
 }
+function endWithoutExercises(){
+  state.confirmEndEarly = false;
+  if(state.completedExerciseIds.length){ finishWorkout(); return; }
+  clearTimer();
+  clearWorkoutClock();
+  clearActiveWorkout();
+  const rec = state.cardioRecord;
+  const cardioLater = state.cardioPlan.when === 'final';
+  if(!rec && !cardioLater){ newRoutine(); return; }
+  const endAt = Date.now();
+  const session = cardioOnlySession(endAt, rec);
+  state.cardioRecord = null;
+  saveHistorySession(session);
+  autoSyncIfConnected();
+  state.dashboardStatus = 'idle'; state.dashboard = null;
+  state.lastSession = session;
+  state.idlePausedAt = null;
+  state.workoutRecovered = false;
+  state.healthLogStatus = 'idle';
+  state.feedbackSaveStatus = 'idle';
+  if(cardioLater){ enterCardio('final', sessionKey(session)); return; }
+  state.screen = 'done';
+  render();
+}
+// Cómo llegaste a entrenar: sueño y FC en reposo (si la lectura de Salud sigue vigente),
+// cómo te sentías y el nivel de intensidad. El dashboard lo cruza con volumen y dificultad.
+function sessionCheckin(){
+  const h = (typeof GymHealth !== 'undefined' && state.health) ? GymHealth.stored(state.health) : null;
+  const out = {
+    feeling: state.feeling || null,
+    level: (state.intensityResult && state.intensityResult.level) || null,
+    sleepHours: h && typeof h.sleepHours === 'number' ? h.sleepHours : null,
+    restingHR: h && typeof h.restingHR === 'number' ? h.restingHR : null,
+  };
+  const pain = (state.painZones||[]).filter(z => z !== 'ninguno');
+  if(pain.length) out.painZones = pain;
+  return out;
+}
+// Sesión sin ejercicios de fuerza: 0 min y 0 kcal propios; el cardio va aparte en session.cardio.
+function cardioOnlySession(endAt, cardio){
+  const s = {
+    date: new Date(endAt).toISOString().slice(0,10),
+    completedAt: new Date(endAt).toISOString(),
+    exerciseIds: [], exerciseNames: [], groups: [],
+    workoutStyle: state.workoutStyle,
+    stationsCompleted: 0, stationsPlanned: state.plan.length,
+    finishedEarly: true,
+    durationMinutes: 0, esCardio: true, calories: 0,
+    exerciseWeights: {}, exerciseSetsCompleted: {}, exercisePlannedSets: {},
+    cardioOnly: true,
+    checkin: sessionCheckin(),
+  };
+  if(cardio) s.cardio = cardio;
+  return s;
+}
+
 // opts.endAt: hora de cierre real (ej. la última actividad de una rutina cerrada por inactividad).
 function finishWorkout(opts){
   if(state.completedExerciseIds.length === 0) return;
@@ -1936,7 +2126,11 @@ function finishWorkout(opts){
     exerciseWeights,
     exerciseSetsCompleted,
     exercisePlannedSets,
+    checkin: sessionCheckin(),
   };
+  // Cardio hecho al principio: viaja con la sesión. Su tiempo y kcal NO se suman a los de fuerza.
+  if(state.cardioRecord) session.cardio = state.cardioRecord;
+  state.cardioRecord = null;
   saveHistorySession(session);
   clearActiveWorkout();
   autoSyncIfConnected();
@@ -1945,6 +2139,164 @@ function finishWorkout(opts){
   state.workoutRecovered = false;
   state.healthLogStatus = 'idle';
   state.feedbackSaveStatus = 'idle';
+  if(state.cardioPlan.when === 'final'){
+    enterCardio('final', sessionKey(session));
+    return;
+  }
+  state.screen = 'done';
+  render();
+}
+
+/* ---------- Cardio aparte (al principio o al final de la rutina) ---------- */
+const CARDIO_WATCH_SHORTCUT = 'Rutina Gym - Iniciar Cardio';
+const CARDIO_WATCH_END_SHORTCUT = 'Rutina Gym - Terminar Cardio';
+
+function setCardioWhen(when){
+  state.cardioPlan.when = state.cardioPlan.when === when ? null : when;
+  render();
+}
+function setCardioType(id){
+  if(!GymCardio.type(id)) return;
+  state.cardioPlan.type = id;
+  saveSettings({ ...loadSettings(), cardio: { type: id, mode: state.cardioPlan.mode } });
+  render();
+}
+function setCardioMode(mode){
+  state.cardioPlan.mode = mode === 'manual' ? 'manual' : 'watch';
+  saveSettings({ ...loadSettings(), cardio: { type: state.cardioPlan.type, mode: state.cardioPlan.mode } });
+  render();
+}
+// Botón "Empezar" de la vista previa: con cardio al principio, primero el cardio.
+function beginFromOverview(){
+  if(state.cardioPlan.when === 'inicio') enterCardio('inicio');
+  else startWorkout();
+}
+function enterCardio(phase, key){
+  state.cardioRun = { phase, startedAt: null, endedAt: null, minutesInput: '', sessionKey: key || null };
+  state.cardioError = '';
+  state.screen = 'cardio';
+  state.tab = 'rutina';
+  saveActiveCardio();
+  render();
+}
+function saveActiveCardio(){
+  if(!state.cardioRun) return;
+  const draft = {
+    run: state.cardioRun,
+    plan: state.cardioPlan,
+    workout: state.cardioRun.phase === 'inicio' && state.routine.length ? workoutDraftData() : null,
+  };
+  try{ localStorage.setItem(LS_ACTIVE_CARDIO, JSON.stringify(draft)); }catch(e){}
+}
+function clearActiveCardio(){
+  try{ localStorage.removeItem(LS_ACTIVE_CARDIO); }catch(e){}
+}
+// Vuelve a la pantalla de cardio si la PWA se recargó al ir y volver de Atajos o del reloj.
+function restoreActiveCardio(){
+  try{
+    const raw = localStorage.getItem(LS_ACTIVE_CARDIO);
+    if(!raw) return false;
+    const draft = JSON.parse(raw);
+    if(!draft || !draft.run || !draft.plan) return false;
+    if(draft.run.phase === 'inicio'){
+      if(!applyWorkoutDraft(draft.workout)) { clearActiveCardio(); return false; }
+    } else {
+      const session = loadHistory().find(s => sessionKey(s) === draft.run.sessionKey);
+      if(!session){ clearActiveCardio(); return false; }
+      state.lastSession = session;
+    }
+    state.cardioPlan = draft.plan;
+    state.cardioRun = draft.run;
+    state.screen = 'cardio';
+    state.tab = 'rutina';
+    if(state.cardioRun.startedAt && !state.cardioRun.endedAt) startCardioClock();
+    return true;
+  }catch(e){ return false; }
+}
+function startCardioClock(){
+  if(state.cardioClockId) return;
+  state.cardioClockId = setInterval(()=>{ if(state.screen === 'cardio') render(); }, 1000);
+}
+function stopCardioClock(){
+  if(state.cardioClockId){ clearInterval(state.cardioClockId); state.cardioClockId = null; }
+}
+// Abre el atajo que inicia el entrenamiento en el Apple Watch. Sin x-callback: el regreso de
+// Atajos abre Safari, no la PWA instalada; el usuario vuelve a la app por su cuenta.
+function startCardioOnWatch(){
+  const t = GymCardio.type(state.cardioPlan.type);
+  if(!state.cardioRun || !t) return;
+  state.cardioRun.startedAt = Date.now();
+  saveActiveCardio();
+  startCardioClock();
+  render();
+  window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(CARDIO_WATCH_SHORTCUT)}`
+    + `&input=text&text=${encodeURIComponent(t.watchType)}`;
+}
+// Para cuando el entrenamiento se inició directamente en el reloj.
+function markCardioStarted(){
+  if(!state.cardioRun) return;
+  state.cardioRun.startedAt = Date.now();
+  saveActiveCardio();
+  startCardioClock();
+  render();
+}
+// alsoEndWatch: abre el atajo que termina el entreno activo del reloj. Sin él (ya se terminó
+// en el reloj) solo se anota la hora de fin.
+function finishCardioWatch(alsoEndWatch){
+  if(!state.cardioRun) return;
+  state.cardioRun.endedAt = Date.now();
+  completeCardio(GymCardio.record(state.cardioPlan, { startedAt: state.cardioRun.startedAt, endedAt: state.cardioRun.endedAt }));
+  if(alsoEndWatch) window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(CARDIO_WATCH_END_SHORTCUT)}`;
+}
+function setCardioMinutesInput(value){
+  if(!state.cardioRun) return;
+  state.cardioRun.minutesInput = value;
+  saveActiveCardio();
+  render(); // actualiza la estimación de kcal; render() conserva el foco del campo
+}
+function saveCardioManual(){
+  if(!state.cardioRun) return;
+  const input = document.getElementById('cardioMinutes');
+  const value = input ? input.value : state.cardioRun.minutesInput;
+  const rec = GymCardio.record(state.cardioPlan, { minutes: value, weightKg: loadSettings().weightKg || null });
+  if(!rec){
+    state.cardioError = 'Escribe los minutos de cardio (por ejemplo 20).';
+    render();
+    return;
+  }
+  completeCardio(rec);
+}
+function skipCardio(){ completeCardio(null); }
+function completeCardio(rec){
+  const run = state.cardioRun;
+  stopCardioClock();
+  clearActiveCardio();
+  state.cardioRun = null;
+  state.cardioError = '';
+  if(!run) return;
+  if(run.phase === 'inicio'){
+    state.cardioRecord = rec;
+    startWorkout();
+    return;
+  }
+  // Sesión sin ejercicios cuyo cardio final también se saltó: no queda nada que guardar.
+  if(!rec){
+    const pending = loadHistory().find(s => sessionKey(s) === run.sessionKey);
+    if(pending && pending.cardioOnly && !pending.cardio){
+      const h = loadHistory().filter(s => sessionKey(s) !== run.sessionKey);
+      try{ localStorage.setItem(LS_HISTORY, JSON.stringify(h)); }catch(e){}
+      autoSyncIfConnected();
+      state.lastSession = null;
+      newRoutine();
+      return;
+    }
+  }
+  // Al final: la sesión ya está guardada; se le agrega el cardio y se vuelve a respaldar.
+  if(rec){
+    updateHistorySession(run.sessionKey, s => { s.cardio = rec; });
+    if(state.lastSession && sessionKey(state.lastSession) === run.sessionKey) state.lastSession.cardio = rec;
+    autoSyncIfConnected();
+  }
   state.screen = 'done';
   render();
 }
@@ -1962,6 +2314,12 @@ function newRoutine(){
   state.workoutRecovered = false;
   state.idlePausedAt = null;
   state.lastActivityAt = null;
+  stopCardioClock();
+  clearActiveCardio();
+  state.cardioPlan.when = null; // el cardio se decide en cada rutina
+  state.cardioRun = null;
+  state.cardioRecord = null;
+  state.cardioError = '';
   // el historial cambió (se acaba de guardar/subir una sesión) — refresca la recomendación de la nube
   state.cloudRecommendation = null;
   state.cloudRecStatus = 'idle';
@@ -1996,7 +2354,8 @@ function render(){
   // Si el usuario está escribiendo en el campo de peso corporal, un re-render de fondo
   // (p.ej. una sincronización con la nube resolviendo) no debe borrarle lo que ya tecleó.
   const active = document.activeElement;
-  const preserve = (active && active.id === 'weightInput') ? { value: active.value, start: active.selectionStart, end: active.selectionEnd } : null;
+  const preserveId = active && ['weightInput','cardioMinutes'].includes(active.id) ? active.id : null;
+  const preserve = preserveId ? { id: preserveId, value: active.value, start: active.selectionStart, end: active.selectionEnd } : null;
   // Animaciones de entrada solo cuando algo aparece de verdad (cambio de pantalla dentro de
   // un mismo tab, o el visor de imágenes que se abre), nunca en cada redibujado.
   const screenKey = state.tab === 'rutina' ? `${state.tab}:${state.screen}` : state.tab;
@@ -2011,7 +2370,7 @@ function render(){
   render._lastScreen = screenKey;
   render._lastTab = state.tab;
   if(preserve){
-    const el = document.getElementById('weightInput');
+    const el = document.getElementById(preserve.id);
     if(el){
       el.value = preserve.value;
       el.focus();
@@ -2055,6 +2414,7 @@ function renderContent(){
     case 'workout': return renderWorkout();
     case 'rest': return renderRest();
     case 'done': return renderDone();
+    case 'cardio': return renderCardio();
     default: return renderCheckin();
   }
 }
@@ -2135,8 +2495,103 @@ function renderCheckin(){
       <div class="style-toggle">${overridePills}</div>
     </div>
 
+    ${renderCardioChoice()}
+
     <button class="btn-primary btn-block" style="margin-top:14px;" onclick="confirmCheckin()">Continuar</button>
   `;
+}
+
+// Tarjeta del check-in: ¿cardio hoy? ¿al principio o al final? tipo y cómo se registra.
+function renderCardioChoice(){
+  const p = state.cardioPlan;
+  const whenPills = [['inicio','⏮ Al principio'],['final','⏭ Al final']].map(([id,label])=>`
+    <button class="style-opt ${p.when===id?'active':''}" onclick="setCardioWhen('${id}')">${label}</button>`).join('');
+  const details = p.when ? `
+    <div class="equip-grid" style="margin-top:12px;">${GymCardio.TYPES.map(t=>`
+      <div class="equip-item ${p.type===t.id?'selected':''}" onclick="setCardioType('${t.id}')">
+        <span class="icon">${t.icon}</span><span class="label">${t.label}</span>
+      </div>`).join('')}
+    </div>
+    <div class="style-toggle" style="margin-top:12px;">
+      <button class="style-opt ${p.mode==='watch'?'active':''}" onclick="setCardioMode('watch')">⌚ Con Apple Watch</button>
+      <button class="style-opt ${p.mode==='manual'?'active':''}" onclick="setCardioMode('manual')">✍️ Sin reloj</button>
+    </div>
+    <p style="font-size:12px;color:var(--chalk-dim);margin:10px 0 0;line-height:1.5;">${p.mode==='watch'
+      ? 'El reloj registra el cardio en Salud. Aquí solo queda anotado; no se suma al tiempo ni a las calorías de la rutina.'
+      : 'Al terminar escribes cuántos minutos hiciste; calculamos las calorías y lo enviamos a Salud como un entrenamiento aparte.'}</p>` : '';
+  return `
+    <div class="card" style="margin-top:16px;">
+      <div class="eyebrow" style="margin-bottom:6px;">🏃 Cardio</div>
+      <p style="font-size:14px;margin:0 0 12px;">¿Haces cardio hoy? Toca de nuevo para quitarlo.</p>
+      <div class="style-toggle">${whenPills}</div>
+      ${details}
+    </div>`;
+}
+
+function formatClock(ms){
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600), m = Math.floor(total % 3600 / 60), s = total % 60;
+  const mmss = `${String(m).padStart(h ? 2 : 1,'0')}:${String(s).padStart(2,'0')}`;
+  return h ? `${h}:${mmss}` : mmss;
+}
+
+function renderCardio(){
+  const run = state.cardioRun;
+  const t = GymCardio.type(state.cardioPlan.type);
+  if(!run || !t) return renderCheckin();
+  const phaseLabel = run.phase === 'inicio' ? 'Antes de la rutina' : 'Después de la rutina';
+  const next = run.phase === 'inicio' ? 'Ir a la rutina' : 'Terminar';
+  let body;
+  if(state.cardioPlan.mode === 'watch'){
+    body = run.startedAt ? `
+      <div class="card done-screen">
+        <div class="big-num">${formatClock(Date.now() - run.startedAt)}</div>
+        <p>Tiempo desde que empezaste (referencia; el dato oficial es el del reloj).</p>
+      </div>
+      <button class="btn-primary btn-block" onclick="finishCardioWatch(true)">⏹ Terminar en el reloj · ${next}</button>
+      <p class="sub">Abre el atajo «${CARDIO_WATCH_END_SHORTCUT}», que termina el entreno del Apple Watch. Luego vuelve a esta app.</p>
+      <button class="btn-ghost btn-block" style="margin-top:10px;" onclick="finishCardioWatch(false)">Ya lo terminé en el reloj</button>` : `
+      <button class="btn-primary btn-block" onclick="startCardioOnWatch()">⌚ Iniciar en el Apple Watch</button>
+      <p class="sub">Abre el atajo «${CARDIO_WATCH_SHORTCUT}», que inicia ${t.label.toLowerCase()} en el reloj. Luego vuelve a esta app.</p>
+      <button class="btn-ghost btn-block" style="margin-top:10px;" onclick="markCardioStarted()">Ya lo inicié en el reloj</button>`;
+  } else {
+    const weightKg = loadSettings().weightKg || null;
+    const preview = GymCardio.kcal(t.id, run.minutesInput, weightKg);
+    body = `
+      <div class="card">
+        <label for="cardioMinutes" class="eyebrow" style="display:block;margin-bottom:8px;">¿Cuántos minutos hiciste?</label>
+        <input id="cardioMinutes" type="number" inputmode="decimal" min="1" max="600" step="1" placeholder="20"
+          value="${run.minutesInput || ''}" oninput="setCardioMinutesInput(this.value)"
+          style="width:100%;font-size:24px;padding:10px;border-radius:10px;">
+        <p style="font-size:12.5px;color:var(--chalk-dim);margin:10px 0 0;">${weightKg
+          ? (preview != null ? `≈ ${preview} kcal (MET ${t.met} × tu peso × minutos).` : `Calculamos las calorías con MET ${t.met} × tu peso × minutos.`)
+          : 'Agrega tu peso en Ajustes para calcular las calorías.'}</p>
+        ${state.cardioError ? `<p style="font-size:12.5px;color:var(--bad);margin:8px 0 0;">${state.cardioError}</p>` : ''}
+      </div>
+      <button class="btn-primary btn-block" onclick="saveCardioManual()">Guardar cardio · ${next}</button>
+      <p class="sub">Se envía a Salud como «${t.label}» cuando toques «Registrar en Apple Health» al final.</p>`;
+  }
+  return `
+    <header><div class="eyebrow">${phaseLabel}</div><h1>${t.icon} ${t.label}</h1></header>
+    ${body}
+    <div style="text-align:center;margin-top:12px;">
+      <button class="btn-ghost" style="background:none;border:none;color:var(--chalk-dim);font-size:12.5px;text-decoration:underline;" onclick="skipCardio()">Saltar el cardio</button>
+    </div>`;
+}
+
+function renderCardioSummary(c){
+  if(!c) return '';
+  const t = GymCardio.type(c.type);
+  const name = t ? `${t.icon} ${t.label}` : c.label;
+  const when = c.when === 'final' ? 'al final' : 'al principio';
+  const detail = c.mode === 'watch'
+    ? `${c.minutes != null ? `${Math.round(c.minutes)} min · ` : ''}registrado por el Apple Watch (no se vuelve a enviar a Salud)`
+    : `${c.minutes} min${c.kcal != null ? ` · ${c.kcal} kcal` : ''} · ${c.sentToHealth ? 'enviado a Salud ✅' : 'se envía a Salud con «Registrar en Apple Health»'}`;
+  return `<div class="card">
+      <div class="eyebrow" style="margin-bottom:6px;">Cardio ${when}</div>
+      <p style="font-size:14px;margin:0;">${name}</p>
+      <p style="font-size:12.5px;color:var(--chalk-dim);margin:4px 0 0;">${detail}</p>
+    </div>`;
 }
 
 function renderEquip(){
@@ -2289,7 +2744,7 @@ function renderOverview(){
     </header>
     ${intensityBanner}
     <div class="card">${rows}</div>
-    <button class="btn-primary btn-block" onclick="startWorkout()">Empezar entrenamiento</button>
+    <button class="btn-primary btn-block" onclick="beginFromOverview()">${state.cardioPlan.when==='inicio' ? 'Empezar con el cardio' : 'Empezar entrenamiento'}</button>
     <div style="display:flex;gap:10px;margin-top:10px;">
       <button class="btn-ghost" style="flex:1;font-size:13px;" onclick="regenerate()">🔄 Regenerar</button>
       <button class="btn-ghost" style="flex:1;font-size:13px;" onclick="backToMuscles()">← Ajustar</button>
@@ -2306,6 +2761,27 @@ function renderProgress(){
     segs += `<div class="seg ${doneCls}"><div class="fill" style="width:${pct}%"></div></div>`;
   }
   return `<div class="progress-track">${segs}</div>`;
+}
+
+// Sin ejercicios marcados: terminar igual. Solo cuenta el cardio (si lo hubo); la fuerza queda en 0.
+function renderEndWithoutExercises(){
+  const hasCardio = !!state.cardioRecord || state.cardioPlan.when === 'final';
+  if(!state.confirmEndEarly){
+    return `<button class="btn-ghost btn-block finish-workout" onclick="requestEndEarly()">Terminar rutina sin ejercicios</button>`;
+  }
+  const msg = state.cardioRecord
+    ? 'No marcaste ejercicios. Se guarda solo el cardio que hiciste al principio; la rutina de fuerza no cuenta tiempo ni calorías.'
+    : state.cardioPlan.when === 'final'
+      ? 'No marcaste ejercicios. Pasas directo al cardio y solo ese se guarda.'
+      : 'No marcaste ejercicios ni hay cardio: la rutina se descarta y no se guarda nada.';
+  return `
+    <div style="margin-top:10px;padding:12px;background:var(--plate);border-radius:10px;">
+      <p style="font-size:12.5px;color:var(--chalk-dim);margin:0 0 10px;">${msg}</p>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-ghost" style="flex:1;color:var(--bad);border-color:var(--bad);" onclick="endWithoutExercises()">${hasCardio ? 'Sí, terminar' : 'Sí, descartar'}</button>
+        <button class="btn-ghost" style="flex:1;" onclick="cancelEndEarly()">Seguir entrenando</button>
+      </div>
+    </div>`;
 }
 
 function renderEndEarlyControl(){
@@ -2408,7 +2884,9 @@ function renderWorkout(){
       <div><b>Descanso opcional</b><span>${state.restSecondsLeft ? fmt(state.restSecondsLeft) : 'Inicia 15 segundos cuando lo necesites'}</span></div>
       <button class="btn-ghost rest-button" onclick="startRest()">${state.restSecondsLeft ? 'Reiniciar' : '15 s'}</button>
     </div>
-    <button class="btn-primary btn-block finish-workout ${completed ? '' : 'disabled'}" onclick="finishWorkout()" ${completed ? '' : 'disabled'}>${allDone ? 'Terminar entrenamiento' : 'Terminar con los ejercicios marcados'}</button>
+    ${completed
+      ? `<button class="btn-primary btn-block finish-workout" onclick="finishWorkout()">${allDone ? 'Terminar entrenamiento' : 'Terminar con los ejercicios marcados'}</button>`
+      : renderEndWithoutExercises()}
     ${renderExerciseModal()}
   `;
 }
@@ -2465,7 +2943,10 @@ function renderDone(){
     <div class="stretch-card"><img src="${stretchImageUrl(g)}" alt="Estiramiento de ${g}" loading="lazy"><span><b style="text-transform:capitalize">${g}</b><br><span class="tag">${STRETCHES[g]}</span></span></div>
   `).join('');
   const calories = s ? s.calories : null;
-  const caloriesCard = calories != null
+  const cardioOnly = !!(s && s.cardioOnly);
+  // Sin fuerza solo hay algo que mandar a Salud si el cardio fue sin reloj.
+  const canLogHealth = !cardioOnly || !!GymCardio.healthPayload(s.cardio);
+  const caloriesCard = cardioOnly ? '' : calories != null
     ? `<div class="card" style="text-align:center;">
         <div class="eyebrow" style="margin-bottom:4px;">Estimado</div>
         <div style="font-size:32px;font-weight:800;color:var(--accent);">🔥 ${calories} kcal</div>
@@ -2508,19 +2989,21 @@ function renderDone(){
     </div>` : '';
   return `
     <header><div class="eyebrow">¡Terminaste!</div><h1>Buen trabajo 💪</h1></header>
+    ${cardioOnly ? `<div class="card"><p style="font-size:13px;color:var(--chalk-dim);margin:0;">Hoy no marcaste ejercicios de fuerza: se guardó solo el cardio.</p></div>` : `
     <div class="card done-screen">
       <div class="big-num">${completedNum}/${plannedNum}</div>
       <p>Estaciones completadas y guardadas en tu historial.</p>
       ${earlyNote}
-    </div>
+    </div>`}
     ${cloudSyncNote}
     ${caloriesCard}
+    ${renderCardioSummary(s && s.cardio)}
     <div class="card">
       <div class="eyebrow" style="margin-bottom:8px;">Estiramientos sugeridos</div>
       ${stretchItems}
     </div>
     ${feedbackCard}
-    <button class="btn-ghost btn-block" onclick="openHealthLogShortcut()">🍎 Registrar en Apple Health</button>
+    ${canLogHealth ? `<button class="btn-ghost btn-block" onclick="openHealthLogShortcut()">🍎 Registrar en Apple Health</button>` : ''}
     ${state.healthLogStatus==='ok' ? '<p style="text-align:center;font-size:13px;margin-top:8px;color:var(--good);">✅ Enviado a Shortcuts</p>' : ''}
     ${state.healthLogStatus==='error' ? '<p style="text-align:center;font-size:13px;margin-top:8px;color:var(--bad);">⚠️ El Shortcut se canceló o falló antes de terminar. Tu rutina sigue guardada aquí — puedes intentar registrarla de nuevo.</p>' : ''}
     <div style="height:10px;"></div>
@@ -2530,6 +3013,136 @@ function renderDone(){
 
 const DASHBOARD_STALE_DAYS = 6; // días sin trabajar un grupo para marcarlo en alerta
 
+function formatVolume(kg){
+  const unit = getWeightUnit();
+  const v = unit === 'lb' ? kgToLb(kg) : kg;
+  return `${Math.round(v).toLocaleString('es')} ${unit}`;
+}
+function formatVolumeShort(kg){
+  const unit = getWeightUnit();
+  const v = unit === 'lb' ? kgToLb(kg) : kg;
+  return v >= 10000 ? `${(v/1000).toFixed(0)}k` : v >= 1000 ? `${(v/1000).toFixed(1).replace('.0','')}k` : `${Math.round(v)}`;
+}
+function shortDate(iso){
+  const d = new Date(typeof iso === 'number' ? iso : iso + (String(iso).length === 10 ? 'T12:00:00' : ''));
+  return d.toLocaleDateString('es', { day:'numeric', month:'short' }).replace('.', '');
+}
+// Toque en una barra/punto: muestra su detalle en la línea de la tarjeta (en iOS no hay hover).
+function dashTip(el){
+  const box = document.getElementById(el.getAttribute('data-target'));
+  if(box) box.textContent = el.getAttribute('data-tip');
+  el.parentNode.querySelectorAll('.dash-mark').forEach(m=>m.classList.toggle('sel', m === el));
+}
+function dashCard(title, body, sub){
+  return `<div class="card dash-card">
+    <div class="eyebrow" style="margin-bottom:${sub?'2':'10'}px;">${title}</div>
+    ${sub ? `<div class="dash-sub">${sub}</div>` : ''}
+    ${body}
+  </div>`;
+}
+function weeklyChart(weeks){
+  const W = 320, H = 120, padB = 18, gap = 4;
+  const max = Math.max(1, ...weeks.map(w=>w.volume));
+  const bw = (W - gap*(weeks.length-1)) / weeks.length;
+  const bars = weeks.map((w,i)=>{
+    const h = w.volume ? Math.max(3, Math.round((w.volume/max)*(H-padB-14))) : 0;
+    const x = i*(bw+gap), y = H - padB - h;
+    const tip = `Semana del ${shortDate(w.start)}: ${w.sessions} ${w.sessions===1?'sesión':'sesiones'} · ${w.sets} series · ${formatVolume(w.volume)}`;
+    const isLast = i === weeks.length-1;
+    return `<g class="dash-mark${isLast?' sel':''}" data-target="tip-weekly" data-tip="${tip}" onclick="dashTip(this)">
+      <rect x="${x}" y="0" width="${bw}" height="${H-padB}" fill="transparent"/>
+      ${h ? `<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${h}" rx="3"/>` : `<rect class="bar-empty" x="${x}" y="${H-padB-2}" width="${bw}" height="2" rx="1"/>`}
+      ${(i % 3 === 2 || isLast) ? `<text x="${x+bw/2}" y="${H-4}" text-anchor="middle" class="axis">${shortDate(w.start)}</text>` : ''}
+    </g>`;
+  }).join('');
+  const last = weeks[weeks.length-1];
+  return `<svg viewBox="0 0 ${W} ${H}" class="dash-svg" role="img" aria-label="Volumen por semana, últimas 12 semanas">
+      <line x1="0" x2="${W}" y1="${H-padB}" y2="${H-padB}" class="baseline"/>${bars}</svg>
+    <div class="dash-tip" id="tip-weekly">Esta semana: ${last.sessions} ${last.sessions===1?'sesión':'sesiones'} · ${last.sets} series · ${formatVolume(last.volume)}</div>`;
+}
+function sparkline(points){
+  if(points.length < 2) return '';
+  const W = 64, H = 22;
+  const ts = points.map(p=>p.t), ks = points.map(p=>p.kg);
+  const t0 = Math.min(...ts), t1 = Math.max(...ts), k0 = Math.min(...ks), k1 = Math.max(...ks);
+  const xy = points.map(p=>[ t1===t0 ? W/2 : 2 + (p.t-t0)/(t1-t0)*(W-4), k1===k0 ? H/2 : H-3 - (p.kg-k0)/(k1-k0)*(H-6) ]);
+  const last = xy[xy.length-1];
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="spark" aria-hidden="true">
+    <polyline points="${xy.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}"/>
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.5"/></svg>`;
+}
+function bucketRows(buckets, maxVol){
+  return buckets.map(b=>{
+    if(!b.n) return `<div class="bucket"><div class="bucket-head"><span>${b.label}</span><span class="dim">sin sesiones</span></div></div>`;
+    const pct = Math.round((b.avgVolume / maxVol) * 100);
+    return `<div class="bucket">
+      <div class="bucket-head"><span>${b.label}</span><span class="dim">${b.n} ${b.n===1?'sesión':'sesiones'}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <div class="bucket-meta">${formatVolume(b.avgVolume)} de media · ${b.avgSets} series${b.avgMinutes!=null?` · ${b.avgMinutes} min`:''}${b.hardShare!=null?` · ${b.hardShare}% “muy duro”`:''}</div>
+    </div>`;
+  }).join('');
+}
+function healthCard(a, d){
+  const h = a.health;
+  const total = a.totals.sessions;
+  const intro = `<p class="dash-note">${h.coverage} de ${total} sesiones de este periodo tienen sueño o FC de ese día.
+    ${h.coverage < 6 ? 'Se irá llenando: desde ahora cada sesión guarda cómo llegaste.' : ''}</p>`;
+  if(!h.coverage){
+    return dashCard('Sueño y FC vs. entrenamiento', intro + `<p class="dash-note">Sincroniza Salud antes de entrenar (botón del check-in) para empezar a ver esta comparación.</p>`);
+  }
+  const all = h.sleep.concat(h.hr.buckets).filter(b=>b.n);
+  const maxVol = Math.max(1, ...all.map(b=>b.avgVolume||0));
+  const sleepBlock = h.sleep.some(b=>b.n) ? `<div class="dash-subhead">😴 Según horas de sueño</div>${bucketRows(h.sleep, maxVol)}` : '';
+  const hrBlock = h.hr.median != null ? `<div class="dash-subhead">❤️ Según FC en reposo <span class="dim">(tu media: ${Math.round(h.hr.median)} lpm)</span></div>${bucketRows(h.hr.buckets, maxVol)}` : '';
+  const recent = h.recent.map(r=>`<div class="hrow">
+      <span class="hdate">${shortDate(r.t)}</span>
+      <span>${r.sleepHours!=null ? `😴 ${r.sleepHours.toFixed(1)}h` : '<span class="dim">😴 —</span>'}</span>
+      <span>${r.restingHR!=null ? `❤️ ${Math.round(r.restingHR)}` : '<span class="dim">❤️ —</span>'}</span>
+      <span class="hvol">${r.sets} series · ${formatVolumeShort(r.volume)} ${getWeightUnit()}</span>
+    </div>`).join('');
+  return dashCard('Sueño y FC vs. entrenamiento', intro + sleepBlock + hrBlock +
+    `<div class="dash-subhead">Últimas sesiones con datos</div>${recent}`);
+}
+function habitsCard(a){
+  const hb = a.habits;
+  const fb = hb.feedback, n = hb.feedbackRated;
+  const seg = (k, cls, label)=> fb[k] ? `<div class="fb-seg ${cls}" style="flex:${fb[k]}" title="${label}: ${fb[k]}"></div>` : '';
+  const fbBar = n ? `<div class="fb-bar">${seg('facil','fb-easy','Fácil')}${seg('normal','fb-ok','Bien')}${seg('duro','fb-hard','Muy duro')}</div>
+      <div class="fb-legend"><span><i class="fb-easy"></i>Fácil ${fb.facil}</span><span><i class="fb-ok"></i>Bien ${fb.normal}</span><span><i class="fb-hard"></i>Muy duro ${fb.duro}</span></div>
+      <p class="dash-note">${fb.facil ? `Marcar “Fácil” al completar todas las series sube el peso la próxima vez.` : `Nunca marcaste “Fácil”: si un ejercicio te sobra, márcalo y la app sube el peso.`}</p>`
+    : `<p class="dash-note">Aún no calificas ejercicios en este periodo. Al terminar, marca Fácil / Bien / Muy duro: eso ajusta el peso de la próxima vez.</p>`;
+  const tiles = `<div class="mini-grid">
+    <div class="mini"><div class="num">${hb.setsCompletion!=null?hb.setsCompletion+'%':'—'}</div><div class="lbl">Series hechas vs. planeadas</div></div>
+    <div class="mini"><div class="num">${hb.finishedEarly}/${hb.strengthSessions}</div><div class="lbl">Rutinas terminadas antes</div></div>
+    <div class="mini"><div class="num">${hb.trainedDays}</div><div class="lbl">Días entrenados</div></div>
+    <div class="mini"><div class="num">${hb.kcalAvg!=null?hb.kcalAvg:'—'}</div><div class="lbl">kcal por sesión</div></div>
+    <div class="mini"><div class="num">${hb.cardioSessions}</div><div class="lbl">Sesiones con cardio</div></div>
+    <div class="mini"><div class="num">${hb.cardioMinutes!=null?hb.cardioMinutes:'—'}</div><div class="lbl">Min de cardio</div></div>
+  </div>`;
+  return dashCard('Constancia y esfuerzo', tiles + `<div class="dash-subhead">Cómo calificas los ejercicios</div>` + fbBar);
+}
+function exercisesCard(a){
+  if(!a.topExercises.length) return dashCard('Lo más trabajado', `<p class="dash-note">Sin ejercicios en este periodo.</p>`);
+  const rows = a.topExercises.map(e=>{
+    let weight = '<span class="dim">sin peso</span>', delta = '';
+    if(e.lastKg != null){
+      weight = formatWeight(e.lastKg);
+      const diff = e.lastKg - e.firstKg;
+      if(e.weights.length > 1){
+        delta = Math.abs(diff) < 0.5 ? `<span class="delta flat">= desde ${shortDate(e.weights[0].t)}</span>`
+          : `<span class="delta ${diff>0?'up':'down'}">${diff>0?'▲':'▼'} ${formatWeight(Math.abs(diff))}</span>`;
+      }
+    }
+    const max = e.maxKg != null && e.maxKg - e.lastKg >= 0.5 ? ` · máx ${formatWeight(e.maxKg)}` : '';
+    return `<div class="exrow">
+      <div class="exmain"><div class="exname">${e.name}</div>
+        <div class="exmeta">${e.sessions} ${e.sessions===1?'sesión':'sesiones'} · ${e.sets} series${max}</div></div>
+      ${sparkline(e.weights)}
+      <div class="exw"><div>${weight}</div>${delta}</div>
+    </div>`;
+  }).join('');
+  return dashCard('Lo más trabajado y con qué peso', rows, 'Ordenado por series en el periodo. La línea es el peso en todo tu historial.');
+}
 function renderDashboard(){
   if(state.dashboardStatus !== 'ready' || !state.dashboard){
     return `
@@ -2538,36 +3151,39 @@ function renderDashboard(){
     `;
   }
   const d = state.dashboard;
+  const w = state.dashboardWindow in d.byWindow ? state.dashboardWindow : '30';
+  const a = d.byWindow[w];
   const sourceLabel = d.source === 'local+cloud' ? 'Local + nube' : 'Solo este teléfono';
 
+  const toggle = `<div class="style-toggle dash-toggle">
+      ${['7','30','90'].map(x=>`<button class="style-opt ${w===x?'active':''}" onclick="setDashboardWindow('${x}')">${x} días</button>`).join('')}
+    </div>`;
   const statsCard = `
     <div class="stat-row">
-      <div class="stat"><div class="num">${d.stats.totalSessions}</div><div class="lbl">Total</div></div>
-      <div class="stat"><div class="num">${d.stats.thisWeek}</div><div class="lbl">Esta semana</div></div>
+      <div class="stat"><div class="num">${a.totals.sessions}</div><div class="lbl">Sesiones</div></div>
+      <div class="stat"><div class="num">${a.totals.sets}</div><div class="lbl">Series</div></div>
+      <div class="stat"><div class="num">${formatVolumeShort(a.totals.volume)}</div><div class="lbl">Volumen ${getWeightUnit()}</div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><div class="num">${a.totals.avgMinutes ?? '—'}</div><div class="lbl">Min / sesión</div></div>
+      <div class="stat"><div class="num">${d.stats.thisWeek}</div><div class="lbl">Últimos 7 días</div></div>
       <div class="stat"><div class="num">${d.stats.streak}</div><div class="lbl">Racha (días)</div></div>
     </div>`;
 
-  const counts = d.windowCounts[state.dashboardWindow];
-  const maxCount = Math.max(1, ...MUSCLE_GROUPS.map(m=>counts[m.id]||0));
+  const weeklyCard = dashCard('Volumen por semana', weeklyChart(a.weekly), 'Peso × series de las últimas 12 semanas. Toca una barra.');
+
+  const gs = a.groupSets;
+  const maxSets = Math.max(1, ...MUSCLE_GROUPS.map(m=>gs[m.id]||0));
   const barsHtml = MUSCLE_GROUPS.map(m=>{
-    const c = counts[m.id] || 0;
-    const pct = Math.round((c / maxCount) * 100);
+    const c = gs[m.id] || 0;
     return `
       <div class="bar-row">
         <span class="bar-label">${m.icon} ${m.label}</span>
-        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((c/maxSets)*100)}%"></div></div>
         <span class="bar-count">${c}</span>
       </div>`;
   }).join('');
-  const volumeCard = `
-    <div class="card">
-      <div class="eyebrow" style="margin-bottom:8px;">Volumen por grupo</div>
-      <div class="style-toggle" style="margin-bottom:12px;">
-        <button class="style-opt ${state.dashboardWindow==='7'?'active':''}" onclick="setDashboardWindow('7')">7 días</button>
-        <button class="style-opt ${state.dashboardWindow==='30'?'active':''}" onclick="setDashboardWindow('30')">30 días</button>
-      </div>
-      ${barsHtml}
-    </div>`;
+  const groupCard = dashCard('Series por grupo muscular', barsHtml);
 
   const daysSinceItems = MUSCLE_GROUPS.map(m=>{
     const days = d.daysSince[m.id];
@@ -2591,7 +3207,7 @@ function renderDashboard(){
         <p style="font-size:17px;font-weight:800;margin:0 0 4px;">${d.neglected.labels.join(' y ')}</p>
         <p style="font-size:12.5px;color:var(--chalk-dim);margin:0;">${d.neglected.detail}</p>
       </div>`
-    : `<div class="card"><p style="color:var(--chalk-dim);font-size:13px;margin:0;">Aún no hay suficiente historial para esta sección (necesitas al menos 4 sesiones guardadas).</p></div>`;
+    : '';
 
   return `
     <header>
@@ -2599,8 +3215,13 @@ function renderDashboard(){
       <h1>Dashboard</h1>
       <div class="sub">${sourceLabel} · actualizado ${timeAgo(d.updatedAt)}</div>
     </header>
+    ${toggle}
     ${statsCard}
-    ${volumeCard}
+    ${weeklyCard}
+    ${healthCard(a, d)}
+    ${exercisesCard(a)}
+    ${habitsCard(a)}
+    ${groupCard}
     ${daysSinceCard}
     ${neglectedCard}
   `;
@@ -2628,6 +3249,8 @@ function renderHistorial(){
           : `<button class="del-btn" onclick="requestDeleteSession('${key}')" title="Borrar">🗑️</button>`;
         const healthControl = h.healthLogged
           ? `<span style="font-size:15px;" title="Ya registrado en Apple Health">✅</span>`
+          : h.cardioOnly && !GymCardio.healthPayload(h.cardio)
+          ? '' // solo cardio con reloj: ya está en Salud
           : `<button class="del-btn" onclick="registerHistorySessionToHealth('${key}')" title="Registrar en Apple Health">🍎</button>`;
         const weights = h.exerciseWeights || {};
         const namesWithWeight = (h.exerciseIds && h.exerciseIds.length === h.exerciseNames.length)
@@ -2639,10 +3262,10 @@ function renderHistorial(){
         return `
       <div class="session-item">
         <div class="session-item-head">
-          <div class="date">${h.date}${h.calories!=null ? ` · 🔥 ${h.calories} kcal` : ''}${early}</div>
+          <div class="date">${h.date}${h.calories!=null && !h.cardioOnly ? ` · 🔥 ${h.calories} kcal` : ''}${h.cardio ? ` · ${(GymCardio.type(h.cardio.type)||{icon:'🏃'}).icon} ${h.cardio.minutes!=null ? Math.round(h.cardio.minutes)+' min' : 'cardio'}` : ''}${early}</div>
           <span style="display:flex;gap:6px;align-items:center;">${healthControl}${deleteControl}</span>
         </div>
-        <div class="list">${namesWithWeight.join(' · ')}</div>
+        <div class="list">${h.cardioOnly ? `Solo cardio${h.cardio ? ': ' + h.cardio.label : ''}` : namesWithWeight.join(' · ')}</div>
       </div>
     `;
       }).join('');
